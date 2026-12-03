@@ -1,3 +1,7 @@
+package Couriers;
+
+import Couriers.*;
+
 public class Courier_Factory {
     public Courier create_courier(String name ){
         if (name.equalsIgnoreCase("DHL")){

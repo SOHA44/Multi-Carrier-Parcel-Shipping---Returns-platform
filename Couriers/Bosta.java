@@ -1,3 +1,5 @@
+package Couriers;
+
 public class Bosta implements Courier{
     @Override
     public void shipparcel() {
