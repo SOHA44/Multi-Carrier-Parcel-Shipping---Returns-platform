@@ -1,0 +1,85 @@
+package Shipping;
+
+public class shipment {
+    private int id;
+    private String senderName;
+    private String recieverName;
+    private String deliveryAddress;
+    private double weight;
+    private double distance;
+    private String description;
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setSenderName(String senderName) {
+        if (senderName==null ||senderName.isBlank()){
+            throw new IllegalArgumentException("please fill sender name");
+        }
+        this.senderName = senderName;
+    }
+
+    public String getSenderName() {
+        return senderName;
+    }
+
+    public void setRecieverName(String recieverName){
+        if (recieverName==null|| recieverName.isBlank()){
+            throw new IllegalArgumentException("please fill reciever name");
+        }
+        this.recieverName=recieverName;
+    }
+
+    public String getRecieverName() {
+        return recieverName;
+    }
+
+    public void setDeliveryAddress(String deliveryAddress) {
+        if (deliveryAddress==null ||deliveryAddress.isBlank()){
+            throw new IllegalArgumentException("please fill delivery address");
+        }
+        this.deliveryAddress = deliveryAddress;
+    }
+
+    public String getDeliveryAddress() {
+        return deliveryAddress;
+    }
+
+    public void setWeight(double weight) {
+        if (weight<=0){
+            throw new IllegalArgumentException("weight must not be negative or zero");
+        }
+        this.weight = weight;
+    }
+
+    public double getWeight() {
+        return weight;
+    }
+
+    public void setDistance(double distance) {
+        if (distance<=0){
+            throw new IllegalArgumentException("distance must not be negative or zero");
+        }
+        this.distance = distance;
+    }
+
+    public double getDistance() {
+        return distance;
+    }
+
+    public void setDescription(String description) {
+        if (description==null || description.isBlank()){
+            throw new IllegalArgumentException("please fill description");
+        }
+        this.description = description;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+}
