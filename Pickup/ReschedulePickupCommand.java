@@ -21,12 +21,7 @@ public class ReschedulePickupCommand implements PickupCommand {
             return;
         }
 
-//        if (pickup.getStatus().equals("CANCELLED")) {
-//            System.out.println("Cannot reschedule a cancelled pickup");
-//            return;
-//        }
 
         pickup.setPickupTime(newTime);
-        //System.out.println("Pickup " + pickupId + " rescheduled to " + newTime);
     }
 }
