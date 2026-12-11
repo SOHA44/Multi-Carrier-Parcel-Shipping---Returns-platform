@@ -11,9 +11,9 @@ public class AuthService {
 
     public String register(String fullName, String email, String password, UserRole role) {
 
-//        if (role != UserRole.MERCHANT && role != UserRole.CUSTOMER) {
-//            return "You cannot register with this role.";
-//        }
+        if (role != UserRole.MERCHANT && role != UserRole.CUSTOMER) {
+            return "You cannot register with this role.";
+        }
 
         return createAccount(fullName, email, password, role);
     }
