@@ -82,4 +82,16 @@ public class shipment {
     public String getDescription() {
         return description;
     }
+    public shipment copy() {
+        shipment copiedShipment = new shipment();
+
+        copiedShipment.setSenderName(this.senderName);
+        copiedShipment.setRecieverName(this.recieverName);
+        copiedShipment.setDeliveryAddress(this.deliveryAddress);
+        copiedShipment.setWeight(this.weight);
+        copiedShipment.setDistance(this.distance);
+        copiedShipment.setDescription(this.description);
+
+        return copiedShipment;
+    }
 }
