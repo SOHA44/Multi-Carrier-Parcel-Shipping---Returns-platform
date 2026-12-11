@@ -12,8 +12,8 @@
             <Font size="37.0" />
          </font>
       </Label>
-      <TextField fx:id="email" layoutX="217.0" layoutY="130.0" />
-      <PasswordField fx:id="password" layoutX="218.0" layoutY="175.0" />
+      <TextField fx:id="email" layoutX="217.0" layoutY="130.0" promptText="Email" />
+      <PasswordField fx:id="password" layoutX="218.0" layoutY="175.0" promptText="Password"/>
       <Label fx:id="ErrorLabel" layoutX="183.0" layoutY="286.0" textFill="#fc0000">
          <font>
             <Font size="19.0" />
