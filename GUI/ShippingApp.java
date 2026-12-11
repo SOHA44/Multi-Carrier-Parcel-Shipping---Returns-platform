@@ -15,6 +15,7 @@ import Shipping.shipment;
 import Shipping.shipment_builder_implementation;
 import Shipping.shipment_director;
 
+import Users.Session;
 import javafx.application.Application;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -41,6 +42,10 @@ import javafx.stage.Stage;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
+
+
+import Users.User;
+import static Users.UserPermission.*;
 
 public class ShippingApp extends Application {
 
@@ -75,52 +80,12 @@ public class ShippingApp extends Application {
     // Price + delivery time for one combination of options
     private record Quote(Shipping_Services services, int days) {}
 
+    private User currentUser;
+
+
     @Override
     public void start(Stage stage) {
-        strategies.put("Economy", new Economy_Shipping());
-        strategies.put("Standard", new Standard_Shipping());
-        strategies.put("Express", new Express_Shipping());
-
-        typeBox.getItems().addAll(strategies.keySet());
-        typeBox.setValue("Standard");
-        courierBox.getItems().addAll("DHL", "Aramex", "Bosta", "FedEx");
-        courierBox.setValue("DHL");
-        typeBox.setMaxWidth(Double.MAX_VALUE);
-        courierBox.setMaxWidth(Double.MAX_VALUE);
-
-        senderField.setPromptText("Sender name");
-        receiverField.setPromptText("Receiver name");
-        addressField.setPromptText("Delivery address");
-        descField.setPromptText("What is inside the parcel?");
-        weightField.setPromptText("kg");
-        distanceField.setPromptText("km");
-
-        // Live price preview: refresh whenever anything that affects the price changes
-        weightField.textProperty().addListener((o, a, b) -> updatePreview());
-        distanceField.textProperty().addListener((o, a, b) -> updatePreview());
-        typeBox.valueProperty().addListener((o, a, b) -> updatePreview());
-        fragileBox.selectedProperty().addListener((o, a, b) -> updatePreview());
-        insuranceBox.selectedProperty().addListener((o, a, b) -> updatePreview());
-
-        Label title = new Label("Multi-Carrier Parcel Shipping");
-        title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
-        VBox header = new VBox(title);
-        header.setPadding(new Insets(0, 0, 12, 0));
-
-        HBox center = new HBox(16, buildForm(), buildPreview());
-        HBox.setHgrow(center.getChildren().get(0), Priority.ALWAYS);
-
-        BorderPane root = new BorderPane();
-        root.setPadding(new Insets(16));
-        root.setTop(header);
-        root.setCenter(center);
-        root.setBottom(buildTable());
-        BorderPane.setMargin(root.getBottom(), new Insets(16, 0, 0, 0));
-
-        stage.setTitle("Parcel Shipping");
-        stage.setScene(new Scene(root, 960, 700));
-        stage.show();
-        updatePreview();
+        showShippingScreen(stage);
     }
 
     // ---------------------------------------------------------------- form
@@ -306,4 +271,58 @@ public class ShippingApp extends Application {
     public static void main(String[] args) {
         launch(args);
     }
-}
+
+
+
+    public void showShippingScreen(Stage stage) {
+        this.currentUser = Session.get();
+
+        strategies.put("Economy", new Economy_Shipping());
+        strategies.put("Standard", new Standard_Shipping());
+        strategies.put("Express", new Express_Shipping());
+
+        typeBox.getItems().addAll(strategies.keySet());
+        typeBox.setValue("Standard");
+        courierBox.getItems().addAll("DHL", "Aramex", "Bosta", "FedEx");
+        courierBox.setValue("DHL");
+        typeBox.setMaxWidth(Double.MAX_VALUE);
+        courierBox.setMaxWidth(Double.MAX_VALUE);
+
+        senderField.setPromptText("Sender name");
+        receiverField.setPromptText("Receiver name");
+        addressField.setPromptText("Delivery address");
+        descField.setPromptText("What is inside the parcel?");
+        weightField.setPromptText("kg");
+        distanceField.setPromptText("km");
+
+        weightField.textProperty().addListener((o, a, b) -> updatePreview());
+        distanceField.textProperty().addListener((o, a, b) -> updatePreview());
+        typeBox.valueProperty().addListener((o, a, b) -> updatePreview());
+        fragileBox.selectedProperty().addListener((o, a, b) -> updatePreview());
+        insuranceBox.selectedProperty().addListener((o, a, b) -> updatePreview());
+
+        Label title = new Label("Multi-Carrier Parcel Shipping");
+        title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
+        VBox header = new VBox(title);
+        header.setPadding(new Insets(0, 0, 12, 0));
+
+        HBox center = new HBox(16, buildForm(), buildPreview());
+        HBox.setHgrow(center.getChildren().get(0), Priority.ALWAYS);
+
+        BorderPane root = new BorderPane();
+        root.setPadding(new Insets(16));
+        root.setTop(header);
+        root.setCenter(center);
+        root.setBottom(buildTable());
+        BorderPane.setMargin(root.getBottom(), new Insets(16, 0, 0, 0));
+
+        if (currentUser != null) {
+            senderField.setText(currentUser.getFullName());
+        }
+
+        stage.setTitle("Parcel Shipping" + (currentUser != null ? " - " + currentUser.getFullName() : ""));
+        stage.setScene(new Scene(root, 960, 700));
+        stage.show();
+        updatePreview();
+    }
+    }

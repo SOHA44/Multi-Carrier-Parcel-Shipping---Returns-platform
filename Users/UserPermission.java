@@ -1,0 +1,6 @@
+package Users;
+
+public enum UserPermission {
+    CREATE_SHIPMENT, MANAGE_PICKUPS, VIEW_ALL_SHIPMENTS,
+    TRACK_OWN_SHIPMENT, START_RETURN, MANAGE_USERS
+}

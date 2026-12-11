@@ -1,0 +1,45 @@
+package Users;
+
+public class User {
+
+    private int id;
+    private String fullName;
+    private String email;
+    private String passwordHash;
+    private UserRole role;
+
+    public User(int id, String fullName, String email, String passwordHash, UserRole role) {
+        this.id = id;
+        this.fullName = fullName;
+        this.email = email;
+        this.passwordHash = passwordHash;
+        this.role = role;
+    }
+    public User( String fullName, String email, String passwordHash, UserRole role) {
+        this.fullName = fullName;
+        this.email = email;
+        this.passwordHash = passwordHash;
+        this.role = role;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public String getFullName() {
+        return fullName;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+
+    public UserRole getRole() {
+        return role;
+    }
+}

@@ -1,0 +1,56 @@
+package GUI;
+
+import Users.Session;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+
+public class CustomerDashboard {
+
+    public void show(Stage stage) {
+
+        Label title = new Label("Customer Dashboard - " + Session.get().getFullName());
+        title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
+
+        Button track         = new Button("Track Shipment");
+        Button notifications = new Button("Notifications");
+        Button returns       = new Button("Start Return");
+        Button addresses     = new Button("Address Book");
+        Button logout        = new Button("Logout");
+
+        for (Button b : new Button[]{track, notifications, returns, addresses, logout}) {
+            b.setMaxWidth(250);
+        }
+
+        track.setOnAction(e -> comingSoon("Track Shipment"));
+        notifications.setOnAction(e -> comingSoon("Notifications"));
+        returns.setOnAction(e -> comingSoon("Start Return"));
+        addresses.setOnAction(e -> comingSoon("Address Book"));
+
+        logout.setOnAction(e -> {
+            Session.clear();
+            try {
+                new Login().start(stage);
+            } catch (Exception ex) {
+                throw new RuntimeException(ex);
+            }
+        });
+
+        VBox root = new VBox(12, title, track, notifications, returns, addresses, logout);
+        root.setAlignment(Pos.CENTER);
+        root.setPadding(new Insets(30));
+
+        stage.setTitle("Customer Dashboard");
+        stage.setScene(new Scene(root, 600, 450));
+        stage.show();
+    }
+
+    private void comingSoon(String name) {
+        new Alert(Alert.AlertType.INFORMATION, name + " - Coming soon").showAndWait();
+    }
+}
