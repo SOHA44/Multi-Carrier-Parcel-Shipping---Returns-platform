@@ -1,6 +1,8 @@
 package Pickup;
 
 import Users.Session;
+import Users.User;
+import Users.UserRole;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -60,6 +62,12 @@ public class PickupManager {
     }
 
     public void assignPickup(Pickup pickup, DispatchDAO.StaffMember staff) {
+
+        User current = Session.get();
+        if (current == null || current.getRole() != UserRole.ADMIN) {
+            throw new PickupValidationException("Only an admin can assign pickups");
+        }
+
         int count = dispatchDAO.countActiveForStaffOnDay(
                 staff.id(), pickup.getPickupTime().toLocalDate().toString(), pickup.getId());
         if (count >= MAX_PICKUPS_PER_STAFF_PER_DAY) {
@@ -67,5 +75,9 @@ public class PickupManager {
                     staff.name() + " already has " + MAX_PICKUPS_PER_STAFF_PER_DAY + " pickups that day");
         }
         dispatchDAO.save(new Dispatch(pickup.getId(), staff.id(), staff.name()));
+    }
+
+    public List<DispatchDAO.StaffMember> getAssignableStaff() {
+        return dispatchDAO.findStaff();
     }
 }

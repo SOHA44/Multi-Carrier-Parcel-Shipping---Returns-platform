@@ -20,16 +20,18 @@ public class AdminDashboard {
         Button createStaff = new Button("Create Staff Account");
         Button users       = new Button("Manage Users");
         Button couriers    = new Button("Manage Couriers");
+        Button pickups     = new Button("Pickups & Dispatch");
         Button reports     = new Button("Reports");
         Button logout      = new Button("Logout");
 
-        for (Button b : new Button[]{createStaff, users, couriers, reports, logout}) {
+        for (Button b : new Button[]{createStaff, users, couriers, pickups, reports, logout}) {
             b.setMaxWidth(250);
         }
 
         createStaff.setOnAction(e -> new CreateStaffScreen().show(stage));
         users.setOnAction(e -> comingSoon("Manage Users"));
         couriers.setOnAction(e -> comingSoon("Manage Couriers"));
+        pickups.setOnAction(e -> new PickupScreen().show(stage));
         reports.setOnAction(e -> comingSoon("Reports"));
 
         logout.setOnAction(e -> {
@@ -41,12 +43,12 @@ public class AdminDashboard {
             }
         });
 
-        VBox root = new VBox(12, title, createStaff, users, couriers, reports, logout);
+        VBox root = new VBox(12, title, createStaff, users, couriers, pickups, reports, logout);
         root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(30));
 
         stage.setTitle("Admin Dashboard");
-        stage.setScene(new Scene(root, 600, 450));
+        stage.setScene(new Scene(root, 600, 500));
         stage.show();
     }
 

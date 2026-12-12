@@ -12,12 +12,17 @@ import Pickup.PickupValidationException;
 import Pickup.ReschedulePickupCommand;
 import Pickup.SchedulePickupCommand;
 
+import Users.Session;
+import Users.UserRole;
+
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
@@ -44,9 +49,14 @@ public class PickupScreen {
 
     private final PickupManager manager = new PickupManager();
     private final ObservableList<Pickup> pickups = FXCollections.observableArrayList();
+    private final FilteredList<Pickup> pickupRows = new FilteredList<>(pickups, p -> true);
+    private final FilteredList<Pickup> dispatchRows = new FilteredList<>(pickups, p -> true);
     private final ObservableList<PickupAuditDAO.AuditEntry> auditRows = FXCollections.observableArrayList();
 
-    private final TableView<Pickup> table = new TableView<>(pickups);
+    private final TableView<Pickup> table = new TableView<>(pickupRows);
+    private final TableView<Pickup> dispatchTable = new TableView<>(dispatchRows);
+    private final ComboBox<String> filterBox = new ComboBox<>();
+
     private final TextField shipmentField = new TextField();
     private final TextField addressField = new TextField();
     private final DatePicker dateField = new DatePicker();
@@ -54,7 +64,6 @@ public class PickupScreen {
     private final Label messageLabel = new Label();
 
     private Map<Integer, Dispatch> assignments = new HashMap<>();
-    private final TableView<Pickup> dispatchTable = new TableView<>(pickups);
     private final ComboBox<DispatchDAO.StaffMember> staffBox = new ComboBox<>();
     private final Label dispatchMessage = new Label();
 
@@ -77,7 +86,13 @@ public class PickupScreen {
         VBox.setVgrow(tabs, Priority.ALWAYS);
 
         Button back = new Button("Back");
-        back.setOnAction(e -> new DispatchDashboard().show(stage));
+        back.setOnAction(e -> {
+            if (Session.get().getRole() == UserRole.ADMIN) {
+                new AdminDashboard().show(stage);
+            } else {
+                new DispatchDashboard().show(stage);
+            }
+        });
 
         VBox root = new VBox(12, title, tabs, back);
         root.setPadding(new Insets(16));
@@ -148,15 +163,31 @@ public class PickupScreen {
     // ################# dispatch tab #############################
 
     private VBox buildDispatchTab() {
-        staffBox.setPromptText("Choose dispatch staff");
-        staffBox.setPrefWidth(260);
+        boolean isAdmin = Session.get().getRole() == UserRole.ADMIN;
 
-        Button assignBtn = new Button("Assign selected pickup");
-        assignBtn.setOnAction(e -> assign());
+        staffBox.setPromptText("Choose dispatcher");
+        staffBox.setPrefWidth(260);
         Button refreshBtn = new Button("Refresh");
         refreshBtn.setOnAction(e -> refresh());
-
         dispatchMessage.setWrapText(true);
+
+        HBox controls = new HBox(10);
+        if (isAdmin) {
+            Button assignBtn = new Button("Assign selected pickup");
+            assignBtn.setOnAction(e -> assign());
+            controls.getChildren().addAll(new Label("Dispatcher"), staffBox, assignBtn);
+        } else {
+            CheckBox mineOnly = new CheckBox("Only my pickups");
+            mineOnly.selectedProperty().addListener((o, a, on) -> dispatchRows.setPredicate(p -> {
+                if (!on) {
+                    return true;
+                }
+                Dispatch d = assignments.get(p.getId());
+                return d != null && d.getStaffId() == Session.get().getId();
+            }));
+            controls.getChildren().addAll(mineOnly, new Label("(only an admin can assign pickups)"));
+        }
+        controls.getChildren().add(refreshBtn);
 
         dispatchTable.setPlaceholder(new Label("No pickups to dispatch"));
         dispatchTable.getColumns().add(col("ID", p -> String.valueOf(p.getId()), 50));
@@ -167,8 +198,7 @@ public class PickupScreen {
                 ? assignments.get(p.getId()).getStaffName() : "-", 160));
         VBox.setVgrow(dispatchTable, Priority.ALWAYS);
 
-        VBox box = new VBox(12, new HBox(10, new Label("Staff"), staffBox, assignBtn, refreshBtn),
-                dispatchMessage, dispatchTable);
+        VBox box = new VBox(12, controls, dispatchMessage, dispatchTable);
         box.setPadding(new Insets(12));
         return box;
     }
@@ -316,7 +346,11 @@ public class PickupScreen {
         auditRows.setAll(manager.getAuditHistory());
 
         DispatchDAO.StaffMember chosen = staffBox.getValue();
-        staffBox.getItems().setAll(manager.getDispatchStaff());
+        staffBox.getItems().setAll(manager.getAssignableStaff());
+        if (staffBox.getItems().size() == 1) {
+            staffBox.setValue(staffBox.getItems().get(0));   // الـ Dispatcher بيلاقي اسمه مختار
+        }
+
         if (chosen != null) {
             staffBox.getItems().stream().filter(s -> s.id() == chosen.id()).findFirst().ifPresent(staffBox::setValue);
         }
