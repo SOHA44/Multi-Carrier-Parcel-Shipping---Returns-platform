@@ -7,6 +7,7 @@ import Pickup.PickupManager;
 import Pickup.PickupValidationException;
 import Pickup.ReschedulePickupCommand;
 import Pickup.SchedulePickupCommand;
+import Pickup.ConfirmPickupCommand;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -99,6 +100,8 @@ public class PickupScreen {
 
         Button scheduleBtn = new Button("Schedule new pickup");
         scheduleBtn.setOnAction(e -> schedule());
+        Button confirmBtn = new Button("Confirm selected");
+        confirmBtn.setOnAction(e -> confirm());
         Button rescheduleBtn = new Button("Reschedule selected");
         rescheduleBtn.setOnAction(e -> reschedule());
         Button cancelBtn = new Button("Cancel selected");
@@ -114,9 +117,17 @@ public class PickupScreen {
         table.getColumns().add(col("Address", Pickup::getPickupAddress, 280));
         table.getColumns().add(col("Pickup time", p -> formatTime(p.getPickupTime().toString()), 170));
         table.getColumns().add(col("Status", Pickup::getStatus, 110));
+
+        table.getSelectionModel().selectedItemProperty().addListener((obs, old, p) -> {
+            if (p != null) {
+                dateField.setValue(p.getPickupTime().toLocalDate());
+                timeField.setText(p.getPickupTime().toLocalTime().withSecond(0).withNano(0).toString());
+            }
+        });
+
         VBox.setVgrow(table, Priority.ALWAYS);
 
-        VBox box = new VBox(12, form, new HBox(10, scheduleBtn, rescheduleBtn, cancelBtn, refreshBtn),
+        VBox box = new VBox(12, form, new HBox(10, scheduleBtn, confirmBtn, rescheduleBtn, cancelBtn, refreshBtn),
                 messageLabel, table);
         box.setPadding(new Insets(12));
         return box;
@@ -187,6 +198,20 @@ public class PickupScreen {
         try {
             manager.executeCommand(new CancelPickupCommand(manager, selected.getId()));
             showOk("Pickup #" + selected.getId() + " cancelled");
+            refresh();
+        } catch (PickupValidationException ex) {
+            showError(ex.getMessage());
+        }
+    }
+
+    private void confirm() {
+        Pickup selected = selectedPickup();
+        if (selected == null) {
+            return;
+        }
+        try {
+            manager.executeCommand(new ConfirmPickupCommand(manager, selected.getId()));
+            showOk("Pickup #" + selected.getId() + " confirmed");
             refresh();
         } catch (PickupValidationException ex) {
             showError(ex.getMessage());

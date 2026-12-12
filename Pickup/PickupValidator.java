@@ -40,7 +40,7 @@ public class PickupValidator {
         LocalDateTime hour = time.withMinute(0).withSecond(0).withNano(0);
         int count = 0;
         for (Pickup p : dao.findAll()) {
-            boolean active = p.getStatus().equals("SCHEDULED");
+            boolean active = p.getStatus().equals("SCHEDULED") || p.getStatus().equals("CONFIRMED");
             boolean sameHour = p.getPickupTime().withMinute(0).withSecond(0).withNano(0).equals(hour);
             if (active && sameHour && p.getId() != ignoreId) {
                 count++;

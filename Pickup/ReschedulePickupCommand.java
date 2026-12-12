@@ -27,6 +27,9 @@ public class ReschedulePickupCommand implements PickupCommand {
 
         manager.validateReschedule(pickup, newTime);
         pickup.setPickupTime(newTime);
+        if (pickup.getStatus().equals("CONFIRMED")) {
+            pickup.setStatus("SCHEDULED");
+        }
         manager.updatePickup(pickup);
         manager.logAction(pickupId, "RESCHEDULE");
     }
