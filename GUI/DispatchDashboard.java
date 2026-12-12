@@ -34,8 +34,7 @@ public class DispatchDashboard {
         tracking.setOnAction(e -> comingSoon("Tracking Events"));
         exceptions.setOnAction(e -> comingSoon("Exceptions"));
         claims.setOnAction(e -> comingSoon("Claims"));
-        audit.setOnAction(e -> new PickupScreen().show(stage, 1));
-
+        audit.setOnAction(e -> new PickupScreen().show(stage, 2));
         logout.setOnAction(e -> {
             Session.clear();
             try {

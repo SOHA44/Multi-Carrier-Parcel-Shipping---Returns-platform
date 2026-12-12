@@ -66,12 +66,23 @@ public class DatabaseConnection {
                 )
                 """;
 
+        String dispatches = """
+                CREATE TABLE IF NOT EXISTS dispatches (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    pickup_id INTEGER NOT NULL UNIQUE,
+                    staff_id INTEGER NOT NULL,
+                    staff_name TEXT NOT NULL,
+                    assigned_time TEXT NOT NULL
+                )
+                """;
+
         try (Connection connection = getConnection();
              Statement statement = connection.createStatement()) {
 
             statement.execute(sql);
             statement.execute(pickups);
             statement.execute(pickupAudit);
+            statement.execute(dispatches);
 
             System.out.println("Database initialized successfully!");
 

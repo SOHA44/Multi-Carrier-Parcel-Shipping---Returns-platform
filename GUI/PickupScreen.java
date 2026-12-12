@@ -1,13 +1,16 @@
 package GUI;
 
+import Pickup.AssignPickupCommand;
 import Pickup.CancelPickupCommand;
+import Pickup.ConfirmPickupCommand;
+import Pickup.Dispatch;
+import Pickup.DispatchDAO;
 import Pickup.Pickup;
 import Pickup.PickupAuditDAO;
 import Pickup.PickupManager;
 import Pickup.PickupValidationException;
 import Pickup.ReschedulePickupCommand;
 import Pickup.SchedulePickupCommand;
-import Pickup.ConfirmPickupCommand;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -15,6 +18,7 @@ import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
@@ -32,6 +36,8 @@ import javafx.stage.Stage;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Function;
 
 public class PickupScreen {
@@ -47,11 +53,16 @@ public class PickupScreen {
     private final TextField timeField = new TextField();
     private final Label messageLabel = new Label();
 
+    private Map<Integer, Dispatch> assignments = new HashMap<>();
+    private final TableView<Pickup> dispatchTable = new TableView<>(pickups);
+    private final ComboBox<DispatchDAO.StaffMember> staffBox = new ComboBox<>();
+    private final Label dispatchMessage = new Label();
+
     public void show(Stage stage) {
         show(stage, 0);
     }
 
-    // tabIndex: 0 = Pickups, 1 = Audit History
+    // tabIndex: 0 = Pickups, 1 = Dispatch, 2 = Audit History
     public void show(Stage stage, int tabIndex) {
 
         Label title = new Label("Pickups");
@@ -59,6 +70,7 @@ public class PickupScreen {
 
         TabPane tabs = new TabPane(
                 new Tab("Pickups", buildPickupsTab()),
+                new Tab("Dispatch", buildDispatchTab()),
                 new Tab("Audit History", buildAuditTab()));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.getSelectionModel().select(tabIndex);
@@ -131,6 +143,65 @@ public class PickupScreen {
                 messageLabel, table);
         box.setPadding(new Insets(12));
         return box;
+    }
+
+    // ################# dispatch tab #############################
+
+    private VBox buildDispatchTab() {
+        staffBox.setPromptText("Choose dispatch staff");
+        staffBox.setPrefWidth(260);
+
+        Button assignBtn = new Button("Assign selected pickup");
+        assignBtn.setOnAction(e -> assign());
+        Button refreshBtn = new Button("Refresh");
+        refreshBtn.setOnAction(e -> refresh());
+
+        dispatchMessage.setWrapText(true);
+
+        dispatchTable.setPlaceholder(new Label("No pickups to dispatch"));
+        dispatchTable.getColumns().add(col("ID", p -> String.valueOf(p.getId()), 50));
+        dispatchTable.getColumns().add(col("Address", Pickup::getPickupAddress, 240));
+        dispatchTable.getColumns().add(col("Pickup time", p -> formatTime(p.getPickupTime().toString()), 160));
+        dispatchTable.getColumns().add(col("Status", Pickup::getStatus, 100));
+        dispatchTable.getColumns().add(col("Assigned to", p -> assignments.containsKey(p.getId())
+                ? assignments.get(p.getId()).getStaffName() : "-", 160));
+        VBox.setVgrow(dispatchTable, Priority.ALWAYS);
+
+        VBox box = new VBox(12, new HBox(10, new Label("Staff"), staffBox, assignBtn, refreshBtn),
+                dispatchMessage, dispatchTable);
+        box.setPadding(new Insets(12));
+        return box;
+    }
+
+    private void assign() {
+        dispatchMessage.setText("");
+        Pickup selected = dispatchTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showDispatchError("Select a pickup from the table first");
+            return;
+        }
+        DispatchDAO.StaffMember staff = staffBox.getValue();
+        if (staff == null) {
+            showDispatchError("Choose a staff member first");
+            return;
+        }
+        try {
+            manager.executeCommand(new AssignPickupCommand(manager, selected.getId(), staff));
+            showDispatchOk("Pickup #" + selected.getId() + " assigned to " + staff.name());
+            refresh();
+        } catch (PickupValidationException ex) {
+            showDispatchError(ex.getMessage());
+        }
+    }
+
+    private void showDispatchError(String text) {
+        dispatchMessage.setStyle("-fx-text-fill: #c62828;");
+        dispatchMessage.setText(text);
+    }
+
+    private void showDispatchOk(String text) {
+        dispatchMessage.setStyle("-fx-text-fill: #2e7d32;");
+        dispatchMessage.setText(text);
     }
 
     // ################## audit tab ######################
@@ -240,8 +311,15 @@ public class PickupScreen {
     }
 
     private void refresh() {
+        assignments = manager.getAssignments();
         pickups.setAll(manager.getAllPickups());
         auditRows.setAll(manager.getAuditHistory());
+
+        DispatchDAO.StaffMember chosen = staffBox.getValue();
+        staffBox.getItems().setAll(manager.getDispatchStaff());
+        if (chosen != null) {
+            staffBox.getItems().stream().filter(s -> s.id() == chosen.id()).findFirst().ifPresent(staffBox::setValue);
+        }
     }
 
     private void showError(String text) {

@@ -4,11 +4,15 @@ import Users.Session;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 public class PickupManager {
 
+    public static final int MAX_PICKUPS_PER_STAFF_PER_DAY = 2;
+
     private PickupDAO pickupDAO = new PickupDAO();
     private PickupAuditDAO auditDAO = new PickupAuditDAO();
+    private DispatchDAO dispatchDAO = new DispatchDAO();
 
     private PickupValidator validator = new PickupValidator(pickupDAO);
 
@@ -45,5 +49,23 @@ public class PickupManager {
 
     public void executeCommand(PickupCommand command) {
         command.execute();
+    }
+
+    public List<DispatchDAO.StaffMember> getDispatchStaff() {
+        return dispatchDAO.findStaff();
+    }
+
+    public Map<Integer, Dispatch> getAssignments() {
+        return dispatchDAO.findAll();
+    }
+
+    public void assignPickup(Pickup pickup, DispatchDAO.StaffMember staff) {
+        int count = dispatchDAO.countActiveForStaffOnDay(
+                staff.id(), pickup.getPickupTime().toLocalDate().toString(), pickup.getId());
+        if (count >= MAX_PICKUPS_PER_STAFF_PER_DAY) {
+            throw new PickupValidationException(
+                    staff.name() + " already has " + MAX_PICKUPS_PER_STAFF_PER_DAY + " pickups that day");
+        }
+        dispatchDAO.save(new Dispatch(pickup.getId(), staff.id(), staff.name()));
     }
 }
