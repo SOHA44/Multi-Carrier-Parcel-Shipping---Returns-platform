@@ -17,16 +17,18 @@ public class CustomerDashboard {
         Label title = new Label("Customer Dashboard - " + Session.get().getFullName());
         title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
 
+        Button shipping      = new Button("Create Shipment");
         Button track         = new Button("Track Shipment");
         Button notifications = new Button("Notifications");
         Button returns       = new Button("Start Return");
         Button addresses     = new Button("Address Book");
         Button logout        = new Button("Logout");
 
-        for (Button b : new Button[]{track, notifications, returns, addresses, logout}) {
+        for (Button b : new Button[]{shipping, track, notifications, returns, addresses, logout}){
             b.setMaxWidth(250);
         }
 
+        shipping.setOnAction(e -> new ShippingApp().showShippingScreen(stage));
         track.setOnAction(e -> comingSoon("Track Shipment"));
         notifications.setOnAction(e -> comingSoon("Notifications"));
         returns.setOnAction(e -> comingSoon("Start Return"));
@@ -41,8 +43,7 @@ public class CustomerDashboard {
             }
         });
 
-        VBox root = new VBox(12, title, track, notifications, returns, addresses, logout);
-        root.setAlignment(Pos.CENTER);
+        VBox root = new VBox(12, title, shipping, track, notifications, returns, addresses, logout);        root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(30));
 
         stage.setTitle("Customer Dashboard");
