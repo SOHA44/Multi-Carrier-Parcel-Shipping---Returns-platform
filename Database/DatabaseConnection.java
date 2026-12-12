@@ -33,7 +33,7 @@ public class DatabaseConnection {
         return DriverManager.getConnection(URL);
     }
 
-    // Create users table
+    // Create tables
     public void initializeDatabase() {
 
         String sql = """
@@ -46,10 +46,32 @@ public class DatabaseConnection {
                 )
                 """;
 
+        String pickups = """
+                CREATE TABLE IF NOT EXISTS pickups (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    shipment_id INTEGER NOT NULL,
+                    address TEXT NOT NULL,
+                    pickup_time TEXT NOT NULL,
+                    status TEXT NOT NULL
+                )
+                """;
+
+        String pickupAudit = """
+                CREATE TABLE IF NOT EXISTS pickup_audit (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    pickup_id INTEGER NOT NULL,
+                    action TEXT NOT NULL,
+                    action_time TEXT NOT NULL,
+                    performed_by TEXT NOT NULL
+                )
+                """;
+
         try (Connection connection = getConnection();
              Statement statement = connection.createStatement()) {
 
             statement.execute(sql);
+            statement.execute(pickups);
+            statement.execute(pickupAudit);
 
             System.out.println("Database initialized successfully!");
 
