@@ -30,11 +30,11 @@ public class DispatchDashboard {
         }
 
         shipments.setOnAction(e -> comingSoon("All Shipments"));
-        pickups.setOnAction(e -> comingSoon("Pickups"));
+        pickups.setOnAction(e -> new PickupScreen().show(stage));
         tracking.setOnAction(e -> comingSoon("Tracking Events"));
         exceptions.setOnAction(e -> comingSoon("Exceptions"));
         claims.setOnAction(e -> comingSoon("Claims"));
-        audit.setOnAction(e -> comingSoon("Audit History"));
+        audit.setOnAction(e -> new PickupScreen().show(stage, 1));
 
         logout.setOnAction(e -> {
             Session.clear();

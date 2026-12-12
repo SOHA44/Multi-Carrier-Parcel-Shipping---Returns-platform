@@ -27,7 +27,7 @@ public class AdminDashboard {
             b.setMaxWidth(250);
         }
 
-        createStaff.setOnAction(e -> comingSoon("Create Staff Account"));
+        createStaff.setOnAction(e -> new CreateStaffScreen().show(stage));
         users.setOnAction(e -> comingSoon("Manage Users"));
         couriers.setOnAction(e -> comingSoon("Manage Couriers"));
         reports.setOnAction(e -> comingSoon("Reports"));
