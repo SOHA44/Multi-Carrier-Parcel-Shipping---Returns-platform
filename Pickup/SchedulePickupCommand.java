@@ -12,8 +12,9 @@ public class SchedulePickupCommand implements PickupCommand {
 
     @Override
     public void execute() {
-        pickup.setStatus("SCHEDULED");
         manager.addPickup(pickup);
+        pickup.setStatus("SCHEDULED");
+        manager.updatePickup(pickup);
         manager.logAction(pickup.getId(), "SCHEDULE");
     }
 }

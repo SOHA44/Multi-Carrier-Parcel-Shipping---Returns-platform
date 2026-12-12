@@ -18,10 +18,14 @@ public class ReschedulePickupCommand implements PickupCommand {
     public void execute() {
         Pickup pickup = manager.findPickup(pickupId);
 
-        if (pickup == null || pickup.getStatus().equals("CANCELLED")) {
-            return;
+        if (pickup == null) {
+            throw new PickupValidationException("Pickup not found");
+        }
+        if (pickup.getStatus().equals("CANCELLED")) {
+            throw new PickupValidationException("Cannot reschedule a cancelled pickup");
         }
 
+        manager.validateReschedule(pickup, newTime);
         pickup.setPickupTime(newTime);
         manager.updatePickup(pickup);
         manager.logAction(pickupId, "RESCHEDULE");

@@ -2,6 +2,7 @@ package Pickup;
 
 import Users.Session;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class PickupManager {
@@ -9,8 +10,15 @@ public class PickupManager {
     private PickupDAO pickupDAO = new PickupDAO();
     private PickupAuditDAO auditDAO = new PickupAuditDAO();
 
+    private PickupValidator validator = new PickupValidator(pickupDAO);
+
     public void addPickup(Pickup pickup) {
+        validator.validateNew(pickup);
         pickupDAO.save(pickup);
+    }
+
+    public void validateReschedule(Pickup pickup,LocalDateTime newTime) {
+        validator.validateReschedule(pickup, newTime);
     }
 
     public void updatePickup(Pickup pickup) {

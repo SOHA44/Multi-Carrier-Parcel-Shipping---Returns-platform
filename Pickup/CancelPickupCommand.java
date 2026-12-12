@@ -14,8 +14,11 @@ public class CancelPickupCommand implements PickupCommand {
     public void execute() {
         Pickup pickup = manager.findPickup(pickupId);
 
-        if (pickup == null || pickup.getStatus().equals("CANCELLED")) {
-            return;
+        if (pickup == null) {
+            throw new PickupValidationException("Pickup not found");
+        }
+        if (pickup.getStatus().equals("CANCELLED")) {
+            throw new PickupValidationException("Pickup is already cancelled");
         }
 
         pickup.setStatus("CANCELLED");
