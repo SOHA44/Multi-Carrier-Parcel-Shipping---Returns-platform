@@ -2,6 +2,7 @@ package GUI;
 
 import Pickup.AssignPickupCommand;
 import Pickup.CancelPickupCommand;
+import Pickup.CompletePickupCommand;
 import Pickup.ConfirmPickupCommand;
 import Pickup.Dispatch;
 import Pickup.DispatchDAO;
@@ -129,6 +130,8 @@ public class PickupScreen {
         scheduleBtn.setOnAction(e -> schedule());
         Button confirmBtn = new Button("Confirm selected");
         confirmBtn.setOnAction(e -> confirm());
+        Button completeBtn = new Button("Mark as picked up");
+        completeBtn.setOnAction(e -> complete());
         Button rescheduleBtn = new Button("Reschedule selected");
         rescheduleBtn.setOnAction(e -> reschedule());
         Button cancelBtn = new Button("Cancel selected");
@@ -154,8 +157,14 @@ public class PickupScreen {
 
         VBox.setVgrow(table, Priority.ALWAYS);
 
-        VBox box = new VBox(12, form, new HBox(10, scheduleBtn, confirmBtn, rescheduleBtn, cancelBtn, refreshBtn),
-                messageLabel, table);
+        filterBox.getItems().addAll("All", "Pending", "Confirmed", "Completed", "Cancelled");
+        filterBox.setValue("All");
+        filterBox.valueProperty().addListener((o, a, b) -> applyFilter());
+        HBox filterRow = new HBox(10, new Label("Show"), filterBox);
+
+        VBox box = new VBox(12, form,
+                new HBox(10, scheduleBtn, confirmBtn, completeBtn, rescheduleBtn, cancelBtn, refreshBtn),
+                messageLabel, filterRow, table);
         box.setPadding(new Insets(12));
         return box;
     }
@@ -319,6 +328,20 @@ public class PickupScreen {
         }
     }
 
+    private void complete() {
+        Pickup selected = selectedPickup();
+        if (selected == null) {
+            return;
+        }
+        try {
+            manager.executeCommand(new CompletePickupCommand(manager, selected.getId()));
+            showOk("Pickup #" + selected.getId() + " marked as picked up");
+            refresh();
+        } catch (PickupValidationException ex) {
+            showError(ex.getMessage());
+        }
+    }
+
     // ###################### helpers  ###############################
 
     private Pickup selectedPickup() {
@@ -338,6 +361,17 @@ public class PickupScreen {
         } catch (DateTimeParseException ex) {
             throw new PickupValidationException("Time must look like 14:30");
         }
+    }
+
+    private void applyFilter() {
+        String f = filterBox.getValue() == null ? "All" : filterBox.getValue();
+        pickupRows.setPredicate(p -> switch (f) {
+            case "Pending" -> p.getStatus().equals("SCHEDULED");
+            case "Confirmed" -> p.getStatus().equals("CONFIRMED");
+            case "Completed" -> p.getStatus().equals("COMPLETED");
+            case "Cancelled" -> p.getStatus().equals("CANCELLED");
+            default -> true;
+        });
     }
 
     private void refresh() {

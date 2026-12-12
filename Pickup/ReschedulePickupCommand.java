@@ -24,6 +24,9 @@ public class ReschedulePickupCommand implements PickupCommand {
         if (pickup.getStatus().equals("CANCELLED")) {
             throw new PickupValidationException("Cannot reschedule a cancelled pickup");
         }
+        if (pickup.getStatus().equals("COMPLETED")) {
+            throw new PickupValidationException("Cannot reschedule a completed pickup");
+        }
 
         manager.validateReschedule(pickup, newTime);
         pickup.setPickupTime(newTime);

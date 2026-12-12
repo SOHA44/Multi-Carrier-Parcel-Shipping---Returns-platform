@@ -20,6 +20,9 @@ public class CancelPickupCommand implements PickupCommand {
         if (pickup.getStatus().equals("CANCELLED")) {
             throw new PickupValidationException("Pickup is already cancelled");
         }
+        if (pickup.getStatus().equals("COMPLETED")) {
+            throw new PickupValidationException("Cannot cancel a completed pickup");
+        }
 
         pickup.setStatus("CANCELLED");
         manager.updatePickup(pickup);
