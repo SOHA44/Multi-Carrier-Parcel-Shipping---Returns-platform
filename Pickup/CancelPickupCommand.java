@@ -1,28 +1,25 @@
 package Pickup;
 
 public class CancelPickupCommand implements PickupCommand {
-    private PickupManager manager;
-    private int pickupid;
 
-    public CancelPickupCommand(PickupManager manager, int pickuoid) {
+    private final PickupManager manager;
+    private int pickupId;
+
+    public CancelPickupCommand(PickupManager manager, int pickupId) {
         this.manager = manager;
-        this.pickupid = pickuoid;
+        this.pickupId = pickupId;
     }
 
     @Override
-    public void execute(){
-        Pickup pickup = manager.findPickup(pickupid);
+    public void execute() {
+        Pickup pickup = manager.findPickup(pickupId);
 
         if (pickup == null || pickup.getStatus().equals("CANCELLED")) {
             return;
         }
 
-//        if(pickup.getStatus().equals("CANCELLED")){
-//            System.out.println("Pickup " + pickupid + " is already cancelled");
-//            return;
-//        }
-
         pickup.setStatus("CANCELLED");
-        //System.out.println("Pickup " + pickupid + " cancelled");
+        manager.updatePickup(pickup);
+        manager.logAction(pickupId, "CANCEL");
     }
 }

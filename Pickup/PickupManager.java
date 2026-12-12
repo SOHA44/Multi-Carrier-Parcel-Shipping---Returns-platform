@@ -1,28 +1,41 @@
 package Pickup;
 
-import java.util.ArrayList;
+import Users.Session;
+
+import java.util.List;
 
 public class PickupManager {
-    private ArrayList<Pickup> pickups = new ArrayList<>();
 
-    public void addPickup(Pickup pickup){
-        pickups.add(pickup);
+    private PickupDAO pickupDAO = new PickupDAO();
+    private PickupAuditDAO auditDAO = new PickupAuditDAO();
+
+    public void addPickup(Pickup pickup) {
+        pickupDAO.save(pickup);
     }
 
-    public void executeCommand(PickupCommand command){
+    public void updatePickup(Pickup pickup) {
+        pickupDAO.update(pickup);
+    }
+
+    public Pickup findPickup(int id) {
+        return pickupDAO.findById(id);
+    }
+
+    public List<Pickup> getAllPickups() {
+        return pickupDAO.findAll();
+    }
+
+    public void logAction(int pickupId, String action) {
+        String user = (Session.get() != null) ? Session.get().getFullName() : "system";
+        auditDAO.add(pickupId, action, user);
+    }
+
+    public List<PickupAuditDAO.AuditEntry> getAuditHistory() {
+        return auditDAO.findAll();
+    }
+
+
+    public void executeCommand(PickupCommand command) {
         command.execute();
-    }
-
-    public ArrayList<Pickup> getAllPickups(){
-        return pickups;
-    }
-
-    public Pickup findPickup(int id){
-        for(Pickup p : pickups){
-            if(p.getId() == id){
-                return p;
-            }
-        }
-        return null;
     }
 }

@@ -12,13 +12,8 @@ public class SchedulePickupCommand implements PickupCommand {
 
     @Override
     public void execute() {
-        if(manager.findPickup(pickup.getId()) != null){
-            //System.out.println("Pickup " + pickup.getId() + " already exists");
-            return;
-        }
-
         pickup.setStatus("SCHEDULED");
         manager.addPickup(pickup);
-        //System.out.println("Pickup " + pickup.getId() + " scheduled");
+        manager.logAction(pickup.getId(), "SCHEDULE");
     }
 }

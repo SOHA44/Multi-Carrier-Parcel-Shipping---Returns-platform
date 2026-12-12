@@ -3,6 +3,7 @@ package Pickup;
 import java.time.LocalDateTime;
 
 public class ReschedulePickupCommand implements PickupCommand {
+
     private PickupManager manager;
     private int pickupId;
     private LocalDateTime newTime;
@@ -21,7 +22,8 @@ public class ReschedulePickupCommand implements PickupCommand {
             return;
         }
 
-
         pickup.setPickupTime(newTime);
+        manager.updatePickup(pickup);
+        manager.logAction(pickupId, "RESCHEDULE");
     }
 }
