@@ -1,4 +1,5 @@
 package Shipping;
+import java.time.LocalDate;
 
 public class shipment {
     private int id;
@@ -8,6 +9,7 @@ public class shipment {
     private double weight;
     private double distance;
     private String description;
+    private LocalDate DeliveryDate;
 
     public void setId(int id) {
         this.id = id;
@@ -93,5 +95,13 @@ public class shipment {
         copiedShipment.setDescription(this.description);
 
         return copiedShipment;
+    }
+
+    public LocalDate getDeliveryDate() {
+        return DeliveryDate;
+    }
+
+    public void setDeliveryDate(LocalDate actualDeliveryDate) {
+        this.DeliveryDate = actualDeliveryDate;
     }
 }

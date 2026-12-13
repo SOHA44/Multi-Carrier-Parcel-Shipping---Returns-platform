@@ -75,22 +75,7 @@ public class DatabaseConnection {
                     assigned_time TEXT NOT NULL
                 )
                 """;
-        String shipments = """
-        CREATE TABLE IF NOT EXISTS shipments (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            sender_name TEXT NOT NULL,
-            sender_address TEXT NOT NULL,
-            receiver_name TEXT NOT NULL,
-            receiver_address TEXT NOT NULL,
-            receiver_phone TEXT NOT NULL,
-            carrier TEXT NOT NULL,
-            tracking_number TEXT NOT NULL UNIQUE,
-            weight REAL NOT NULL,
-            shipping_cost REAL NOT NULL,
-            status TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        )
-        """;
+
         try (Connection connection = getConnection();
              Statement statement = connection.createStatement()) {
 
@@ -98,7 +83,6 @@ public class DatabaseConnection {
             statement.execute(pickups);
             statement.execute(pickupAudit);
             statement.execute(dispatches);
-            statement.execute(shipments);
 
             System.out.println("Database initialized successfully!");
 

@@ -39,6 +39,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
@@ -94,7 +96,7 @@ public class ShippingApp extends Application {
 
     // What the table shows for each created shipment
     private record Row(int id, String sender, String receiver, String courier,
-                       String service, String cost, String days) {}
+                       String service, String cost, String days, String deliveryDate) {}
 
     // Price + delivery time for one combination of options
     private record Quote(Shipping_Services services, int days) {}
@@ -364,6 +366,7 @@ public class ShippingApp extends Application {
         shipmentTable.getColumns().add(col("Courier", Row::courier, 100));
         shipmentTable.getColumns().add(col("Service", Row::service, 200));
         shipmentTable.getColumns().add(col("Days", Row::days, 80));
+        shipmentTable.getColumns().add(col("Delivery Date", Row::deliveryDate, 120));
         shipmentTable.getColumns().add(col("Cost", Row::cost, 110));
 
         shipmentTable.setStyle(
@@ -407,6 +410,10 @@ public class ShippingApp extends Application {
             // 3. Calculate price using Strategy + Decorator
             Quote q = quote(s.getWeight(), s.getDistance());
 
+            LocalDate deliveryDate =
+                    LocalDate.now().plusDays(q.days());
+
+            s.setDeliveryDate(deliveryDate);
             // 4. Create courier using Factory Pattern
             Courier courier = new Courier_Factory()
                     .create_courier(courierBox.getValue());
@@ -437,7 +444,8 @@ public class ShippingApp extends Application {
                             "SHIPPING DETAILS\n" +
                             "Courier: " + courier.get_courier_name() + "\n" +
                             "Service: " + q.services().get_description() + "\n" +
-                            "Estimated Delivery: " + q.days() + " day(s)\n\n" +
+                            "Estimated Delivery: " +deliveryDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                            + "\n\n" +
 
                             "TOTAL COST: " +
                             money(q.services().get_cost());
@@ -469,7 +477,8 @@ public class ShippingApp extends Application {
                         courier.get_courier_name(),
                         q.services().get_description(),
                         money(q.services().get_cost()),
-                        q.days() + ""
+                        q.days() + "",
+                        deliveryDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
                 ));
 
                 nextId++;
