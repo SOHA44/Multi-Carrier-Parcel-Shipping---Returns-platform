@@ -11,14 +11,10 @@ public class DatabaseConnection {
 
     private static final String URL = "jdbc:sqlite:Multi-Carrier-Parcel-Shipping-Returns.db";
 
-    // Singleton instance
     private static DatabaseConnection instance;
 
-    // Private constructor
-    private DatabaseConnection() {
-    }
+    private DatabaseConnection() {}
 
-    // Get the only instance
     public static synchronized DatabaseConnection getInstance() {
 
         if (instance == null) {
@@ -28,12 +24,10 @@ public class DatabaseConnection {
         return instance;
     }
 
-    // Open database connection
     public Connection getConnection() throws SQLException {
         return DriverManager.getConnection(URL);
     }
 
-    // Create tables
     public void initializeDatabase() {
 
         String sql = """
@@ -78,18 +72,15 @@ public class DatabaseConnection {
 
         try (Connection connection = getConnection();
              Statement statement = connection.createStatement()) {
-
             statement.execute(sql);
             statement.execute(pickups);
             statement.execute(pickupAudit);
             statement.execute(dispatches);
-
             System.out.println("Database initialized successfully!");
 
         } catch (SQLException e) {
             e.printStackTrace();
         }
-
 
 
     }
