@@ -8,7 +8,7 @@
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
     <orderEntry type="library" name="lib" level="project" />
-    <orderEntry type="module-library">
+    <orderEntry type="module-library" exported="">
       <library>
         <CLASSES>
           <root url="jar://$MODULE_DIR$/sqlite-jdbc-3.55.0.0.jar!/" />
@@ -17,5 +17,16 @@
         <SOURCES />
       </library>
     </orderEntry>
+    <orderEntry type="library" exported="" name="javafx.base" level="project" />
+    <orderEntry type="library" exported="" name="javafx.controls" level="project" />
+    <orderEntry type="library" exported="" name="javafx.fxml" level="project" />
+    <orderEntry type="library" exported="" name="javafx.graphics" level="project" />
+    <orderEntry type="library" exported="" name="javafx.media" level="project" />
+    <orderEntry type="library" exported="" name="javafx.swing" level="project" />
+    <orderEntry type="library" exported="" name="javafx.web" level="project" />
+    <orderEntry type="library" exported="" name="javafx-swt" level="project" />
+    <orderEntry type="library" exported="" name="jdk.jsobject" level="project" />
+    <orderEntry type="library" exported="" name="jfx.incubator.input" level="project" />
+    <orderEntry type="library" exported="" name="jfx.incubator.richtext" level="project" />
   </component>
 </module>
