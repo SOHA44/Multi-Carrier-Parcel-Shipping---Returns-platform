@@ -29,8 +29,8 @@ public class CustomerDashboard {
         }
 
         shipping.setOnAction(e -> new ShippingApp().showShippingScreen(stage));
-        track.setOnAction(e -> comingSoon("Track Shipment"));
-        notifications.setOnAction(e -> comingSoon("Notifications"));
+        track.setOnAction(e -> new TrackingScreen().show(stage));
+        notifications.setOnAction(e -> new NotificationsScreen().show(stage));
         returns.setOnAction(e -> comingSoon("Start Return"));
         addresses.setOnAction(e -> comingSoon("Address Book"));
 
