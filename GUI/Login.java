@@ -51,7 +51,7 @@ public class Login extends Application {
             }
             Session.set(user);
             switch (user.getRole()) {
-                case MERCHANT       -> new ShippingApp().showShippingScreen(primaryStage);
+                case MERCHANT       -> new MerchantDashboard().show(primaryStage);
                 case DISPATCH_STAFF -> new DispatchDashboard().show(primaryStage);
                 case CUSTOMER       -> new CustomerDashboard().show(primaryStage);
                 case ADMIN          -> new AdminDashboard().show(primaryStage);

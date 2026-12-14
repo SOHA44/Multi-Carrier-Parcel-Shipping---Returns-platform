@@ -48,7 +48,7 @@ public class AdminDashboard {
         root.setPadding(new Insets(30));
 
         stage.setTitle("Admin Dashboard");
-        stage.setScene(new Scene(root, 600, 500));
+        stage.setScene(new Scene(root, 1100, 800));
         stage.show();
     }
 

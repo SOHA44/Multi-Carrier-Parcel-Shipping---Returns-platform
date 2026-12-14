@@ -51,7 +51,7 @@ public class DispatchDashboard {
         root.setPadding(new Insets(30));
 
         stage.setTitle("Dispatch Dashboard");
-        stage.setScene(new Scene(root, 600, 550));
+        stage.setScene(new Scene(root, 1100, 800));
         stage.show();
     }
 

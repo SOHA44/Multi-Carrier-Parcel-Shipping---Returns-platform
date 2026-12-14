@@ -84,7 +84,7 @@ public class CreateStaffScreen {
         root.setAlignment(Pos.CENTER);
 
         stage.setTitle("Create Staff Account");
-        stage.setScene(new Scene(root, 600, 480));
+        stage.setScene(new Scene(root, 1100, 800));
         stage.show();
     }
 

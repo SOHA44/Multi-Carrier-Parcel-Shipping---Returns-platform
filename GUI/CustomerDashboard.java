@@ -47,7 +47,7 @@ public class CustomerDashboard {
         root.setPadding(new Insets(30));
 
         stage.setTitle("Customer Dashboard");
-        stage.setScene(new Scene(root, 600, 450));
+        stage.setScene(new Scene(root, 1100, 800));
         stage.show();
     }
 

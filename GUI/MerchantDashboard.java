@@ -1,0 +1,61 @@
+package GUI;
+
+import Users.Session;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+
+public class MerchantDashboard {
+
+    public void show(Stage stage) {
+
+        Label title = new Label("Admin Dashboard - " + Session.get().getFullName());
+        title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
+
+        Button createShipment = new Button("Create Shipment");
+        Button myShipments       = new Button("My Shipments");
+        Button  addressBook    = new Button(" Address Book");
+        Button trackShipment     = new Button("Track Shipment");
+        Button startReturn     = new Button("Start Return");
+        Button profile     = new Button("Profile");
+        Button logout      = new Button("Logout");
+
+        for (Button b : new Button[]{createShipment, myShipments, addressBook, trackShipment, startReturn,profile, logout}) {
+            b.setMaxWidth(250);
+        }
+
+        createShipment.setOnAction(e -> new ShippingApp().start(stage));
+        myShipments.setOnAction(e -> comingSoon("My Shipments"));
+        addressBook.setOnAction(e -> comingSoon("Address Book"));
+        trackShipment.setOnAction(e -> comingSoon("Track Shipment"));
+        startReturn.setOnAction(e -> comingSoon("Start Return"));
+        profile.setOnAction(e -> comingSoon("Profile"));
+
+
+        logout.setOnAction(e -> {
+            Session.clear();
+            try {
+                new Login().start(stage);
+            } catch (Exception ex) {
+                throw new RuntimeException(ex);
+            }
+        });
+
+        VBox root = new VBox(12, title, createShipment, myShipments, addressBook, trackShipment, startReturn, profile,logout);
+        root.setAlignment(Pos.CENTER);
+        root.setPadding(new Insets(30));
+
+        stage.setTitle("Merchant Dashboard");
+        stage.setScene(new Scene(root, 1100, 800));
+        stage.show();
+    }
+
+    private void comingSoon(String name) {
+        new Alert(Alert.AlertType.INFORMATION, name + " - Coming soon").showAndWait();
+    }
+}

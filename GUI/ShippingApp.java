@@ -16,6 +16,7 @@ import Shipping.shipment_builder_implementation;
 import Shipping.shipment_director;
 import Shipping.shipment_dao;
 import Users.Session;
+import Users.UserRole;
 import javafx.application.Application;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -31,12 +32,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.ColumnConstraints;
-import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
 import java.time.LocalDate;
@@ -1004,6 +1000,32 @@ public class ShippingApp extends Application {
                         "-fx-background-radius: 12;"
         );
 
+        Button back = new Button("Back");
+        back.setStyle(
+                "-fx-background-color: rgba(255,255,255,0.15);" +
+                        "-fx-text-fill: white;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-background-radius: 7;" +
+                        "-fx-border-color: rgba(255,255,255,0.4);" +
+                        "-fx-border-radius: 7;" +
+                        "-fx-padding: 8 18;" +
+                        "-fx-cursor: hand;"
+        );
+        back.setOnAction(e -> {
+            try {
+                if(currentUser.getRole().equals(UserRole.MERCHANT)){
+                new MerchantDashboard().show(stage);
+                }
+            } catch (Exception ex) {
+                throw new RuntimeException(ex);
+            }
+        });
+
+        StackPane headerPane = new StackPane(header, back);
+        StackPane.setAlignment(back, Pos.TOP_RIGHT);
+        StackPane.setMargin(back, new Insets(22, 25, 0, 0));
+
+
         // Main form and price summary
         VBox form = buildForm();
         VBox preview = buildPreview();
@@ -1066,7 +1088,7 @@ public class ShippingApp extends Application {
 
         BorderPane root = new BorderPane();
         root.setPadding(new Insets(18));
-        root.setTop(header);
+        root.setTop(headerPane);
         root.setCenter(scrollPane);
         root.setStyle("-fx-background-color: #F4F7FB;");
 
@@ -1081,7 +1103,7 @@ public class ShippingApp extends Application {
 
         stage.setMinWidth(950);
         stage.setMinHeight(700);
-        stage.setScene(new Scene(root, 1180, 850));
+        stage.setScene(new Scene(root, 1100, 800));
 
         // Display shipments that were saved during previous sessions.
         loadShipments();
