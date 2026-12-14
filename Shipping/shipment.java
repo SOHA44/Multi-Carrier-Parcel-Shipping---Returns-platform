@@ -211,10 +211,13 @@ public class shipment {
     public void setServiceDescription(String serviceDescription) {
         this.serviceDescription = serviceDescription;
     }
+    // Prototype Design Pattern
     public shipment copy() {
 
+        // Create a new shipment object
         shipment copiedShipment = new shipment();
 
+        // Copy basic shipment information
         copiedShipment.setSenderName(this.senderName);
         copiedShipment.setRecieverName(this.recieverName);
         copiedShipment.setDeliveryAddress(this.deliveryAddress);
@@ -222,6 +225,7 @@ public class shipment {
         copiedShipment.setDistance(this.distance);
         copiedShipment.setDescription(this.description);
 
+        // Copy delivery information
         if (this.DeliveryDate != null) {
             copiedShipment.setDeliveryDate(this.DeliveryDate);
         }
@@ -230,12 +234,26 @@ public class shipment {
             copiedShipment.setStatus(this.status);
         }
 
+        // Copy identification information
         copiedShipment.setUserId(this.userId);
         copiedShipment.setTrackingNumber(this.trackingNumber);
         copiedShipment.setId(this.id);
+
+        // Copy courier and shipping information
         copiedShipment.setCost(this.cost);
         copiedShipment.setCourier(this.courier);
         copiedShipment.setShipping(this.shipping);
+        copiedShipment.setDeliveryDays(this.deliveryDays);
+
+        // Copy shipping type
+        if (this.shippingType != null) {
+            copiedShipment.setShippingType(this.shippingType);
+        }
+
+        // Copy additional services (Decorator Pattern)
+        copiedShipment.setFragile(this.fragile);
+        copiedShipment.setInsurance(this.insurance);
+        copiedShipment.setServiceDescription(this.serviceDescription);
 
         return copiedShipment;
     }
