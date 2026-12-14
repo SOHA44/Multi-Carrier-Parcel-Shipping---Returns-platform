@@ -1,67 +1,140 @@
 package Shipping;
-
 import Database.DatabaseConnection;
-
+import Users.Session;
+import Users.User;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 public class shipment_dao {
-
     public boolean addShipment(shipment shipment) {
+
+        User currentUser = Session.get();
+        if (currentUser == null) {
+            System.out.println("Cannot save shipment: no logged-in user.");
+            return false;
+        }
+        return addShipment(shipment, currentUser.getId());
+    }
+    // Saves shipment with its owner.
+    public boolean addShipment(shipment shipment, int userId) {
 
         String sql = """
                 INSERT INTO shipments
                 (sender_name, receiver_name, delivery_address,
-                 weight, distance, description, delivery_date, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                 weight, distance, description, delivery_date,
+                 status, user_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
 
-        try (Connection connection =
-                     DatabaseConnection.getInstance().getConnection();
+        Connection connection = null;
+        try {
+            connection = DatabaseConnection.getInstance().getConnection();
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, shipment.getSenderName());
+                statement.setString(2, shipment.getRecieverName());
+                statement.setString(3, shipment.getDeliveryAddress());
+                statement.setDouble(4, shipment.getWeight());
+                statement.setDouble(5, shipment.getDistance());
+                statement.setString(6, shipment.getDescription());
+                statement.setString(7, shipment.getDeliveryDate().toString());
+                statement.setString(8, shipment.getStatus());
+                statement.setInt(9, userId);
+                statement.executeUpdate();
+            }
+            int shipmentId;
 
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
-
-            statement.setString(1, shipment.getSenderName());
-            statement.setString(2, shipment.getRecieverName());
-            statement.setString(3, shipment.getDeliveryAddress());
-            statement.setDouble(4, shipment.getWeight());
-            statement.setDouble(5, shipment.getDistance());
-            statement.setString(6, shipment.getDescription());
-            statement.setString(7, shipment.getDeliveryDate().toString());
-            statement.setString(8, shipment.getStatus());
-
-            int affectedRows = statement.executeUpdate();
-
-            if (affectedRows > 0) {
-
-                // Get the automatically generated ID
-                String idSQL = "SELECT last_insert_rowid()";
-
-                try (Statement idStatement = connection.createStatement();
-                     ResultSet rs = idStatement.executeQuery(idSQL)) {
-
-                    if (rs.next()) {
-                        shipment.setId(rs.getInt(1));
-                    }
+            try (Statement idStatement = connection.createStatement();
+                 ResultSet rs = idStatement.executeQuery("SELECT last_insert_rowid()")) {
+                if (!rs.next()) {
+                    throw new SQLException("Could not retrieve shipment ID.");
                 }
 
-                return true;
+                shipmentId = rs.getInt(1);
             }
 
+            // Generate tracking number.
+            String trackingNumber = String.format("TRK-%06d", shipmentId);
+
+            // Save tracking number in database.
+            String updateSQL = """
+                    UPDATE shipments
+                    SET tracking_number = ?
+                    WHERE id = ?
+                    """;
+
+            try (PreparedStatement updateStatement =
+                         connection.prepareStatement(updateSQL)) {
+
+                updateStatement.setString(1, trackingNumber);
+                updateStatement.setInt(2, shipmentId);
+
+                updateStatement.executeUpdate();
+            }
+
+            // Add the first tracking history event.
+            String historySQL = """
+                    INSERT INTO tracking_history
+                    (shipment_id, status, location, description, event_time)
+                    VALUES (?, ?, ?, ?, ?)
+                    """;
+
+            try (PreparedStatement historyStatement =
+                         connection.prepareStatement(historySQL)) {
+
+                historyStatement.setInt(1, shipmentId);
+                historyStatement.setString(2, "SHIPMENT_CREATED");
+                historyStatement.setNull(3, java.sql.Types.VARCHAR);
+                historyStatement.setString(4, "Shipment created successfully.");
+                historyStatement.setString(
+                        5, LocalDateTime.now().toString()
+                );
+
+                historyStatement.executeUpdate();
+            }
+
+            // Commit all database changes.
+            connection.commit();
+
+            // Update the Java object.
+            shipment.setId(shipmentId);
+            shipment.setUserId(userId);
+            shipment.setTrackingNumber(trackingNumber);
+
+            return true;
+
         } catch (SQLException e) {
+
+            if (connection != null) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackException) {
+                    rollbackException.printStackTrace();
+                }
+            }
+
             e.printStackTrace();
+            return false;
+
+        } finally {
+
+            if (connection != null) {
+                try {
+                    connection.setAutoCommit(true);
+                    connection.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+            }
         }
-
-        return false;
     }
-
 
     public shipment getShipmentById(int id) {
 
@@ -69,7 +142,6 @@ public class shipment_dao {
 
         try (Connection connection =
                      DatabaseConnection.getInstance().getConnection();
-
              PreparedStatement statement =
                      connection.prepareStatement(sql)) {
 
@@ -89,7 +161,34 @@ public class shipment_dao {
         return null;
     }
 
+    // Search shipment using its tracking number.
+    public shipment getShipmentByTrackingNumber(String trackingNumber) {
 
+        String sql = """
+                SELECT * FROM shipments
+                WHERE tracking_number = ?
+                """;
+
+        try (Connection connection =
+                     DatabaseConnection.getInstance().getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setString(1, trackingNumber);
+
+            try (ResultSet rs = statement.executeQuery()) {
+
+                if (rs.next()) {
+                    return mapShipment(rs);
+                }
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return null;
+    }
 
     public List<shipment> getAllShipments() {
 
@@ -99,18 +198,11 @@ public class shipment_dao {
 
         try (Connection connection =
                      DatabaseConnection.getInstance().getConnection();
-
              PreparedStatement statement =
                      connection.prepareStatement(sql);
-
              ResultSet rs = statement.executeQuery()) {
 
-            while (rs.next()) {
-
-                shipment s = mapShipment(rs);
-
-                shipments.add(s);
-            }
+            while (rs.next()) {shipments.add(mapShipment(rs));}
 
         } catch (SQLException e) {
             e.printStackTrace();
@@ -118,7 +210,6 @@ public class shipment_dao {
 
         return shipments;
     }
-
 
     public boolean updateShipment(shipment shipment) {
 
@@ -137,7 +228,6 @@ public class shipment_dao {
 
         try (Connection connection =
                      DatabaseConnection.getInstance().getConnection();
-
              PreparedStatement statement =
                      connection.prepareStatement(sql)) {
 
@@ -160,15 +250,12 @@ public class shipment_dao {
         return false;
     }
 
-
-
     public boolean deleteShipment(int id) {
 
         String sql = "DELETE FROM shipments WHERE id = ?";
 
         try (Connection connection =
                      DatabaseConnection.getInstance().getConnection();
-
              PreparedStatement statement =
                      connection.prepareStatement(sql)) {
 
@@ -182,8 +269,6 @@ public class shipment_dao {
 
         return false;
     }
-
-
 
     private shipment mapShipment(ResultSet rs) throws SQLException {
 
@@ -202,14 +287,16 @@ public class shipment_dao {
 
         shipment s = director.getshipment();
 
-        // Set the remaining properties
         s.setId(rs.getInt("id"));
+
         s.setDeliveryDate(
                 LocalDate.parse(rs.getString("delivery_date"))
         );
         s.setStatus(rs.getString("status"));
+        // Map ownership and tracking information.
+        s.setUserId(rs.getInt("user_id"));
+        s.setTrackingNumber(rs.getString("tracking_number"));
 
         return s;
     }
-
 }

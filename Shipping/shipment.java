@@ -1,10 +1,11 @@
 package Shipping;
 import Couriers.Courier;
-
 import java.time.LocalDate;
 
 public class shipment {
     private int id;
+    private int userId;
+    private String trackingNumber;
     private String senderName;
     private String recieverName;
     private String deliveryAddress;
@@ -15,7 +16,7 @@ public class shipment {
     private String status;
     private Courier courier;
     private basic_shipping shipping;
-    private float cost ;
+    private float cost;
 
     public shipment() {
     }
@@ -28,8 +29,27 @@ public class shipment {
         return id;
     }
 
+    // Owner User ID
+    public void setUserId(int userId) {
+        this.userId = userId;
+    }
+
+    public int getUserId() {
+        return userId;
+    }
+
+    // Tracking Number
+    public void setTrackingNumber(String trackingNumber) {
+        this.trackingNumber = trackingNumber;
+    }
+
+    public String getTrackingNumber() {
+        return trackingNumber;
+    }
+
+    // Sender
     public void setSenderName(String senderName) {
-        if (senderName==null ||senderName.isBlank()){
+        if (senderName == null || senderName.isBlank()) {
             throw new IllegalArgumentException("please fill sender name");
         }
         this.senderName = senderName;
@@ -39,11 +59,11 @@ public class shipment {
         return senderName;
     }
 
-    public void setRecieverName(String recieverName){
-        if (recieverName==null|| recieverName.isBlank()){
+    public void setRecieverName(String recieverName) {
+        if (recieverName == null || recieverName.isBlank()) {
             throw new IllegalArgumentException("please fill reciever name");
         }
-        this.recieverName=recieverName;
+        this.recieverName = recieverName;
     }
 
     public String getRecieverName() {
@@ -51,7 +71,7 @@ public class shipment {
     }
 
     public void setDeliveryAddress(String deliveryAddress) {
-        if (deliveryAddress==null ||deliveryAddress.isBlank()){
+        if (deliveryAddress == null || deliveryAddress.isBlank()) {
             throw new IllegalArgumentException("please fill delivery address");
         }
         this.deliveryAddress = deliveryAddress;
@@ -62,7 +82,7 @@ public class shipment {
     }
 
     public void setWeight(double weight) {
-        if (weight<=0){
+        if (weight <= 0) {
             throw new IllegalArgumentException("weight must not be negative or zero");
         }
         this.weight = weight;
@@ -73,7 +93,7 @@ public class shipment {
     }
 
     public void setDistance(double distance) {
-        if (distance<=0){
+        if (distance <= 0) {
             throw new IllegalArgumentException("distance must not be negative or zero");
         }
         this.distance = distance;
@@ -84,7 +104,7 @@ public class shipment {
     }
 
     public void setDescription(String description) {
-        if (description==null || description.isBlank()){
+        if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("please fill description");
         }
         this.description = description;
