@@ -1,5 +1,7 @@
 package Shipping;
 
+import java.time.LocalDate;
+
 public abstract class shipment_builder {
     protected shipment ship;
     public void create_new_shipment(){
@@ -11,6 +13,9 @@ public abstract class shipment_builder {
     public abstract void build_distance(double distance);
     public abstract void biuld_description(String description);
     public abstract void biuld_delivery_address(String address);
+    public abstract void build_delivery_date(LocalDate date);
+    public abstract void build_status(String status);
+
     public shipment getShipment(){
         return ship;
     }

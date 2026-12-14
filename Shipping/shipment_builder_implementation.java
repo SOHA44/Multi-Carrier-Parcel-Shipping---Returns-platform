@@ -1,5 +1,7 @@
 package Shipping;
 
+import java.time.LocalDate;
+
 public class shipment_builder_implementation extends shipment_builder{
     @Override
     public void biuld_sender_name(String name) {
@@ -25,5 +27,13 @@ public class shipment_builder_implementation extends shipment_builder{
     @Override
     public void build_distance(double distance) {
         ship.setDistance(distance);
+    }
+    public void build_delivery_date(LocalDate date) {
+        ship.setDeliveryDate(date);
+    }
+
+    @Override
+    public void build_status(String status) {
+        ship.setStatus(status);
     }
 }

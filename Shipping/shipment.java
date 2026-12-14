@@ -1,4 +1,6 @@
 package Shipping;
+import Couriers.Courier;
+
 import java.time.LocalDate;
 
 public class shipment {
@@ -10,6 +12,13 @@ public class shipment {
     private double distance;
     private String description;
     private LocalDate DeliveryDate;
+    private String status;
+    private Courier courier;
+    private basic_shipping shipping;
+    private float cost ;
+
+    public shipment() {
+    }
 
     public void setId(int id) {
         this.id = id;
@@ -103,5 +112,12 @@ public class shipment {
 
     public void setDeliveryDate(LocalDate actualDeliveryDate) {
         this.DeliveryDate = actualDeliveryDate;
+    }
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 }

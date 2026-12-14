@@ -14,7 +14,7 @@ import Shipping.basic_shipping;
 import Shipping.shipment;
 import Shipping.shipment_builder_implementation;
 import Shipping.shipment_director;
-
+import Shipping.shipment_dao;
 import Users.Session;
 import javafx.application.Application;
 import javafx.beans.property.SimpleStringProperty;
@@ -56,7 +56,7 @@ import javafx.scene.control.Control;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
 public class ShippingApp extends Application {
-
+    private final shipment_dao shipmentDao = new shipment_dao();
     private static final String CURRENCY = "EGP";
 
     // Strategy pattern: shipping type -> pricing strategy
@@ -70,7 +70,6 @@ public class ShippingApp extends Application {
             FXCollections.observableArrayList();
 
     private TableView<Row> shipmentTable;
-    private int nextId = 1;
 
     private final TextField senderField = new TextField();
     private final TextField receiverField = new TextField();
@@ -405,7 +404,6 @@ public class ShippingApp extends Application {
                     descField.getText());
 
             shipment s = director.getshipment();
-            s.setId(nextId);
 
             // 3. Calculate price using Strategy + Decorator
             Quote q = quote(s.getWeight(), s.getDistance());
@@ -414,6 +412,8 @@ public class ShippingApp extends Application {
                     LocalDate.now().plusDays(q.days());
 
             s.setDeliveryDate(deliveryDate);
+            s.setStatus("Pending");
+
             // 4. Create courier using Factory Pattern
             Courier courier = new Courier_Factory()
                     .create_courier(courierBox.getValue());
@@ -427,7 +427,7 @@ public class ShippingApp extends Application {
             String summary =
                     "SHIPMENT SUMMARY\n\n" +
 
-                            "Shipment ID: " + s.getId() + "\n\n" +
+                            "Shipment ID: Assigned automatically after confirmation\n\n" +
 
                             "SENDER DETAILS\n" +
                             "Sender: " + s.getSenderName() + "\n\n" +
@@ -467,9 +467,16 @@ public class ShippingApp extends Application {
             if (result.isPresent() &&
                     result.get() == javafx.scene.control.ButtonType.OK) {
 
+                // Save first so SQLite can generate and assign the shipment ID.
+                boolean saved = shipmentDao.addShipment(s);
+
+                if (!saved) {
+                    errorLabel.setText("Failed to save shipment in the database.");
+                    return;
+                }
+
                 courier.shipparcel();
                 shipments.add(s);
-
                 rows.add(new Row(
                         s.getId(),
                         s.getSenderName(),
@@ -480,8 +487,6 @@ public class ShippingApp extends Application {
                         q.days() + "",
                         deliveryDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
                 ));
-
-                nextId++;
 
                 Alert success =
                         new Alert(Alert.AlertType.INFORMATION);
@@ -504,6 +509,40 @@ public class ShippingApp extends Application {
 
         } catch (IllegalArgumentException ex) {
             errorLabel.setText(ex.getMessage());
+        }
+    }
+
+    /**
+     * Load shipments saved in SQLite when the screen opens.
+     *
+     * The current shipments table does not store courier, service, price,
+     * or estimated delivery days, so those columns display "-" for old rows.
+     */
+    private void loadShipments() {
+        shipments.clear();
+        rows.clear();
+
+        List<shipment> savedShipments = shipmentDao.getAllShipments();
+
+        for (shipment s : savedShipments) {
+            shipments.add(s);
+
+            String deliveryDate = s.getDeliveryDate() == null
+                    ? "-"
+                    : s.getDeliveryDate().format(
+                    DateTimeFormatter.ofPattern("dd/MM/yyyy")
+            );
+
+            rows.add(new Row(
+                    s.getId(),
+                    s.getSenderName(),
+                    s.getRecieverName(),
+                    "-",
+                    "-",
+                    "-",
+                    "-",
+                    deliveryDate
+            ));
         }
     }
 
@@ -970,7 +1009,10 @@ public class ShippingApp extends Application {
         stage.setMinWidth(950);
         stage.setMinHeight(700);
         stage.setScene(new Scene(root, 1180, 850));
-        stage.show();
 
+        // Display shipments that were saved during previous sessions.
+        loadShipments();
+
+        stage.show();
         updatePreview();
     }}

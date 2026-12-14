@@ -75,7 +75,19 @@ public class DatabaseConnection {
                     assigned_time TEXT NOT NULL
                 )
                 """;
-
+        String shipments = """
+        CREATE TABLE IF NOT EXISTS shipments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sender_name TEXT NOT NULL,
+            receiver_name TEXT NOT NULL,
+            delivery_address TEXT NOT NULL,
+            weight REAL NOT NULL,
+            distance REAL NOT NULL,
+            description TEXT,
+            delivery_date TEXT NOT NULL,
+            status TEXT NOT NULL
+        )
+        """;
         try (Connection connection = getConnection();
              Statement statement = connection.createStatement()) {
 
@@ -83,8 +95,12 @@ public class DatabaseConnection {
             statement.execute(pickups);
             statement.execute(pickupAudit);
             statement.execute(dispatches);
+            statement.execute(shipments);
 
             System.out.println("Database initialized successfully!");
+            System.out.println("Database path: " +
+                    new java.io.File("Multi-Carrier-Parcel-Shipping-Returns.db")
+                            .getAbsolutePath());
 
         } catch (SQLException e) {
             e.printStackTrace();
