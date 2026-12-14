@@ -168,6 +168,36 @@ public class shipment_dao {
 
                 historyStatement.executeUpdate();
             }
+            // CREATE NOTIFICATION FOR SHIPMENT OWNER
+
+            String notificationSQL = """
+        INSERT INTO notifications
+        (user_id, tracking_number, title, message, type, created_at, is_read)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """;
+
+            try (PreparedStatement notificationStatement =
+                         connection.prepareStatement(notificationSQL)) {
+
+                notificationStatement.setInt(1, userId);
+                notificationStatement.setString(2, trackingNumber);
+                notificationStatement.setString(3, "Shipment Created");
+
+                notificationStatement.setString(
+                        4,
+                        "Your shipment has been created successfully. Tracking Number: "
+                                + trackingNumber
+                );
+
+                notificationStatement.setString(5, "SHIPMENT_CREATED");
+                notificationStatement.setString(
+                        6,
+                        LocalDateTime.now().toString()
+                );
+                notificationStatement.setInt(7, 0);
+
+                notificationStatement.executeUpdate();
+            }
 
             // COMMIT
 
