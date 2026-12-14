@@ -19,7 +19,7 @@ import java.util.List;
 
 public class NotificationsScreen {
 
-    private final String NAVY = "#172554";
+    private final String NAVY = "#172D50";
     private final String BLUE = "#2563EB";
     private final String BACKGROUND = "#F4F7FC";
 
@@ -41,45 +41,111 @@ public class NotificationsScreen {
             currentUserId = Session.get().getId();
             loadNotificationsFromDatabase();
         } else {
+            currentUserId = -1;
             notifications.clear();
         }
 
         BorderPane root = new BorderPane();
         root.setStyle("-fx-background-color: " + BACKGROUND + ";");
 
-        root.setLeft(createSidebar(stage));
-
+        // Main content
         VBox content = new VBox(25);
-        content.setPadding(new Insets(35, 40, 35, 40));
+        content.setPadding(new Insets(20, 40, 35, 40));
 
-        // Header
+        // =========================
+        // Header - Same ShippingApp Design
+        // =========================
+
         Label title = new Label("Notifications Center");
-        title.setFont(Font.font("Arial", 27));
+        title.setFont(Font.font("Arial", 25));
         title.setStyle(
-                "-fx-font-weight: bold; -fx-text-fill: " + NAVY + ";"
+                "-fx-font-weight: bold;" +
+                        "-fx-text-fill: white;"
         );
 
         Label subtitle = new Label(
-                "Stay informed about your shipment activities and updates."
+                "Stay informed about your shipment activities and updates"
         );
-        subtitle.setStyle("-fx-text-fill: #64748B; -fx-font-size: 13px;");
+        subtitle.setStyle(
+                "-fx-font-size: 13px;" +
+                        "-fx-text-fill: #D6E2F4;"
+        );
 
         VBox header = new VBox(7, title, subtitle);
+        header.setPadding(new Insets(22, 25, 22, 25));
+        header.setStyle(
+                "-fx-background-color: #172D50;" +
+                        "-fx-background-radius: 12;"
+        );
 
-        // Summary card
+        // Back Button
+        Button backButton = new Button("←  Back");
+
+        backButton.setStyle(
+                "-fx-background-color: rgba(255,255,255,0.15);" +
+                        "-fx-text-fill: white;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-background-radius: 7;" +
+                        "-fx-border-color: rgba(255,255,255,0.4);" +
+                        "-fx-border-radius: 7;" +
+                        "-fx-padding: 8 18;" +
+                        "-fx-cursor: hand;"
+        );
+
+        backButton.setOnAction(e -> {
+
+            if (Session.get() == null) {
+                return;
+            }
+
+            switch (Session.get().getRole()) {
+
+                case CUSTOMER:
+                    new CustomerDashboard().show(stage);
+                    break;
+
+                case DISPATCH_STAFF:
+                    new DispatchDashboard().show(stage);
+                    break;
+
+                case MERCHANT:
+                    new MerchantDashboard().show(stage);
+                    break;
+
+                case ADMIN:
+                    new AdminDashboard().show(stage);
+                    break;
+            }
+        });
+
+        StackPane headerPane = new StackPane(header, backButton);
+        StackPane.setAlignment(backButton, Pos.TOP_RIGHT);
+        StackPane.setMargin(backButton, new Insets(22, 25, 0, 0));
+
+        // =========================
+        // Summary Card
+        // =========================
+
         HBox summary = createSummaryCard();
 
+        // =========================
         // Filters
+        // =========================
+
         HBox filters = createFilters();
 
-        // Notification section header
+        // =========================
+        // Notification Section Header
+        // =========================
+
         HBox listHeader = new HBox(10);
         listHeader.setAlignment(Pos.CENTER_LEFT);
 
         Label recentTitle = new Label("Recent Notifications");
         recentTitle.setFont(Font.font("Arial", 18));
         recentTitle.setStyle(
-                "-fx-font-weight: bold; -fx-text-fill: " + NAVY + ";"
+                "-fx-font-weight: bold;" +
+                        "-fx-text-fill: " + NAVY + ";"
         );
 
         Region spacer = new Region();
@@ -95,16 +161,21 @@ public class NotificationsScreen {
 
         markAll.setOnAction(e -> markAllNotificationsAsRead());
 
-        listHeader.getChildren().addAll(recentTitle, spacer, markAll);
+        listHeader.getChildren().addAll(
+                recentTitle,
+                spacer,
+                markAll
+        );
 
+        // Add content
         content.getChildren().addAll(
-                header,
                 summary,
                 filters,
                 listHeader,
                 notificationList
         );
 
+        // Scroll Pane
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
         scroll.setStyle(
@@ -112,6 +183,8 @@ public class NotificationsScreen {
                         "; -fx-background-color: transparent;"
         );
 
+        // Header at top, notifications below
+        root.setTop(headerPane);
         root.setCenter(scroll);
 
         stage.setTitle("Notifications | Multi-Carrier Platform");
@@ -121,7 +194,10 @@ public class NotificationsScreen {
         refreshNotifications();
     }
 
-    // Load notifications from SQLite
+    // =========================
+    // Load Notifications from SQLite
+    // =========================
+
     private void loadNotificationsFromDatabase() {
 
         notifications.clear();
@@ -151,7 +227,10 @@ public class NotificationsScreen {
         }
     }
 
-    // Get an icon according to notification type
+    // =========================
+    // Notification Icons
+    // =========================
+
     private String getNotificationIcon(String type) {
 
         if (type == null) {
@@ -180,7 +259,10 @@ public class NotificationsScreen {
         }
     }
 
-    // Mark all notifications as read in the database
+    // =========================
+    // Mark All as Read
+    // =========================
+
     private void markAllNotificationsAsRead() {
 
         if (currentUserId == -1) {
@@ -201,87 +283,16 @@ public class NotificationsScreen {
         }
     }
 
-    private VBox createSidebar(Stage stage) {
-
-        VBox sidebar = new VBox(25);
-        sidebar.setPadding(new Insets(30, 20, 25, 20));
-        sidebar.setPrefWidth(230);
-        sidebar.setStyle("-fx-background-color: " + NAVY + ";");
-
-        Label logo = new Label("SHIPTRACK");
-        logo.setFont(Font.font("Arial", 23));
-        logo.setStyle(
-                "-fx-text-fill: white; -fx-font-weight: bold;"
-        );
-
-        Label menuTitle = new Label("MAIN MENU");
-        menuTitle.setStyle(
-                "-fx-text-fill: #94A3B8; -fx-font-size: 11px;"
-        );
-
-        Button tracking = createMenuButton("Tracking");
-        Button notifications = createMenuButton("Notifications");
-
-        notifications.setStyle(
-                "-fx-background-color: #2563EB;" +
-                        "-fx-text-fill: white;" +
-                        "-fx-background-radius: 8;" +
-                        "-fx-font-weight: bold;"
-        );
-
-        tracking.setOnAction(e -> new TrackingScreen().show(stage));
-        notifications.setOnAction(e -> new NotificationsScreen().show(stage));
-
-        Region spacer = new Region();
-        VBox.setVgrow(spacer, Priority.ALWAYS);
-
-        Button logout = createMenuButton("Logout");
-
-        logout.setOnAction(e -> {
-            Session.clear();
-
-            try {
-                new Login().start(stage);
-            } catch (Exception ex) {
-                ex.printStackTrace();
-            }
-        });
-
-        sidebar.getChildren().addAll(
-                logo,
-                menuTitle,
-                tracking,
-                notifications,
-                spacer,
-                logout
-        );
-
-        return sidebar;
-    }
-
-    private Button createMenuButton(String text) {
-
-        Button button = new Button(text);
-        button.setMaxWidth(Double.MAX_VALUE);
-        button.setAlignment(Pos.CENTER_LEFT);
-        button.setPadding(new Insets(12, 15, 12, 15));
-
-        button.setStyle(
-                "-fx-background-color: transparent;" +
-                        "-fx-text-fill: #CBD5E1;" +
-                        "-fx-font-size: 13px;" +
-                        "-fx-background-radius: 8;" +
-                        "-fx-cursor: hand;"
-        );
-
-        return button;
-    }
+    // =========================
+    // Summary Card
+    // =========================
 
     private HBox createSummaryCard() {
 
         HBox card = new HBox(20);
         card.setPadding(new Insets(22));
         card.setAlignment(Pos.CENTER_LEFT);
+
         card.setStyle(
                 "-fx-background-color: white;" +
                         "-fx-background-radius: 14;" +
@@ -292,11 +303,15 @@ public class NotificationsScreen {
         VBox info = new VBox(7);
 
         Label label = new Label("Unread Notifications");
-        label.setStyle("-fx-text-fill: #64748B; -fx-font-size: 12px;");
+        label.setStyle(
+                "-fx-text-fill: #64748B;" +
+                        "-fx-font-size: 12px;"
+        );
 
         unreadCount.setFont(Font.font("Arial", 27));
         unreadCount.setStyle(
-                "-fx-font-weight: bold; -fx-text-fill: " + NAVY + ";"
+                "-fx-font-weight: bold;" +
+                        "-fx-text-fill: " + NAVY + ";"
         );
 
         info.getChildren().addAll(label, unreadCount);
@@ -317,6 +332,10 @@ public class NotificationsScreen {
         return card;
     }
 
+    // =========================
+    // Filters
+    // =========================
+
     private HBox createFilters() {
 
         HBox filters = new HBox(10);
@@ -329,6 +348,7 @@ public class NotificationsScreen {
             button.setOnAction(e -> {
                 currentFilter = filter;
                 refreshNotifications();
+                updateFilterStyles(filters);
             });
 
             styleFilterButton(button, filter.equals(currentFilter));
@@ -337,6 +357,19 @@ public class NotificationsScreen {
         }
 
         return filters;
+    }
+
+    private void updateFilterStyles(HBox filters) {
+
+        for (int i = 0; i < filters.getChildren().size(); i++) {
+
+            Button button = (Button) filters.getChildren().get(i);
+
+            styleFilterButton(
+                    button,
+                    button.getText().equals(currentFilter)
+            );
+        }
     }
 
     private void styleFilterButton(Button button, boolean selected) {
@@ -355,6 +388,10 @@ public class NotificationsScreen {
                         "-fx-cursor: hand;"
         );
     }
+
+    // =========================
+    // Refresh Notifications
+    // =========================
 
     private void refreshNotifications() {
 
@@ -393,6 +430,10 @@ public class NotificationsScreen {
         }
     }
 
+    // =========================
+    // Notification Card
+    // =========================
+
     private HBox createNotificationCard(NotificationItem item) {
 
         HBox card = new HBox(15);
@@ -428,15 +469,18 @@ public class NotificationsScreen {
         Label message = new Label(item.message);
         message.setWrapText(true);
         message.setStyle(
-                "-fx-font-size: 12px; -fx-text-fill: #64748B;"
+                "-fx-font-size: 12px;" +
+                        "-fx-text-fill: #64748B;"
         );
 
         Label date = new Label(item.date);
         date.setStyle(
-                "-fx-font-size: 11px; -fx-text-fill: #94A3B8;"
+                "-fx-font-size: 11px;" +
+                        "-fx-text-fill: #94A3B8;"
         );
 
         info.getChildren().addAll(title, message, date);
+        HBox.setHgrow(info, Priority.ALWAYS);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -481,7 +525,10 @@ public class NotificationsScreen {
         return card;
     }
 
-    // Mark one notification as read in the database
+    // =========================
+    // Mark One Notification as Read
+    // =========================
+
     private void markNotificationAsRead(NotificationItem item) {
 
         if (currentUserId == -1) {
@@ -502,7 +549,10 @@ public class NotificationsScreen {
         }
     }
 
-    // Display an error message
+    // =========================
+    // Error Alert
+    // =========================
+
     private void showError(String message) {
 
         Alert alert = new Alert(Alert.AlertType.ERROR);
@@ -512,7 +562,10 @@ public class NotificationsScreen {
         alert.showAndWait();
     }
 
-    // Notification item used by the GUI
+    // =========================
+    // Notification Item
+    // =========================
+
     private static class NotificationItem {
 
         private final int id;
