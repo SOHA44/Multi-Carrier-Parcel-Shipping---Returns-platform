@@ -2,22 +2,24 @@
 
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<?import javafx.scene.text.*?>
 
-<AnchorPane prefHeight="400.0" prefWidth="600.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="GUI.Login">
-   <children>
-      <Button layoutX="217.0" layoutY="211.0" mnemonicParsing="false" onAction="#onLogin" prefHeight="26.0" prefWidth="150.0" text="Login" />
-      <Label layoutX="254.0" layoutY="51.0" text="Login">
-         <font>
-            <Font size="37.0" />
-         </font>
-      </Label>
-      <TextField fx:id="email" layoutX="217.0" layoutY="130.0" promptText="Email" />
-      <PasswordField fx:id="password" layoutX="218.0" layoutY="175.0" promptText="Password"/>
-      <Label fx:id="ErrorLabel" layoutX="183.0" layoutY="286.0" textFill="#fc0000">
-         <font>
-            <Font size="19.0" />
-         </font></Label>
-      <Button layoutX="216.0" layoutY="248.0" mnemonicParsing="false" prefHeight="26.0" onAction="#onRegister" prefWidth="150.0" text="Create Account" />
-   </children>
-</AnchorPane>
+<StackPane xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="GUI.Login" stylesheets="@Login_Register.css">
+
+    <VBox alignment="CENTER" spacing="18" maxWidth="380" maxHeight="-Infinity" styleClass="auth-card">
+
+        <Label text="Welcome Back" styleClass="auth-title"/>
+
+        <Label text="Login to your account" styleClass="auth-subtitle"/>
+
+        <TextField fx:id="email" promptText="Email" maxWidth="Infinity"/>
+
+        <PasswordField fx:id="password" promptText="Password" maxWidth="Infinity"/>
+
+        <Label fx:id="ErrorLabel" styleClass="error-label" wrapText="true"/>
+
+        <Button text="Login" onAction="#onLogin" maxWidth="Infinity" styleClass="primary-button"/>
+
+        <Button text="Create Account" onAction="#onRegister" maxWidth="Infinity" styleClass="secondary-button"/>
+
+    </VBox>
+</StackPane>

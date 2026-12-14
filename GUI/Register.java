@@ -50,7 +50,7 @@ public class Register {
 
     public void start(Stage stage) throws IOException {
         Parent root= FXMLLoader.load(Objects.requireNonNull(getClass().getResource("/Resources/Register.fxml")));
-        Scene scene = new Scene(root);
+        Scene scene = new Scene(root, 1100, 800);
         stage.setTitle("Register");
         stage.setScene(scene);
         stage.show();

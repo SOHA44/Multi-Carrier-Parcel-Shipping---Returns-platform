@@ -36,7 +36,7 @@ public class Login extends Application {
 
 
         Parent root= FXMLLoader.load(Objects.requireNonNull(getClass().getResource("/Resources/Login.fxml")));
-        Scene scene = new Scene(root);
+        Scene scene = new Scene(root, 1100, 800);
         stage.setTitle("Login");
         stage.setScene(scene);
         stage.show();

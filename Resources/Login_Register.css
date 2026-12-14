@@ -1,0 +1,73 @@
+.root {
+    -fx-background-color: #F4F7FB;
+    -fx-font-family: "Segoe UI";
+}
+
+.auth-card {
+    -fx-background-color: white;
+    -fx-background-radius: 15px;
+    -fx-border-color: #E1E8F0;
+    -fx-border-radius: 15px;
+    -fx-padding: 35px;
+    -fx-effect: dropshadow(gaussian, rgba(23,45,80,0.12), 15, 0, 0, 4);
+}
+
+.auth-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #172D50;
+}
+
+.auth-subtitle {
+    -fx-font-size: 13px;
+    -fx-text-fill: #718096;
+}
+
+.text-field,
+.password-field,
+.combo-box {
+    -fx-background-color: #F7F9FC;
+    -fx-border-color: #DCE4EF;
+    -fx-border-radius: 7px;
+    -fx-background-radius: 7px;
+    -fx-padding: 11px;
+    -fx-font-size: 13px;
+}
+
+.text-field:focused,
+.password-field:focused,
+.combo-box:focused {
+    -fx-border-color: #2463B5;
+}
+
+.primary-button {
+    -fx-background-color: #2463B5;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 7px;
+    -fx-padding: 11px;
+    -fx-cursor: hand;
+}
+
+.primary-button:hover {
+    -fx-background-color: #194F98;
+}
+
+.secondary-button {
+    -fx-background-color: #E9EEF5;
+    -fx-text-fill: #34445C;
+    -fx-font-size: 14px;
+    -fx-background-radius: 7px;
+    -fx-padding: 11px;
+    -fx-cursor: hand;
+}
+
+.secondary-button:hover {
+    -fx-background-color: #DCE5F0;
+}
+
+.error-label {
+    -fx-text-fill: #D32F2F;
+    -fx-font-size: 13px;
+}
