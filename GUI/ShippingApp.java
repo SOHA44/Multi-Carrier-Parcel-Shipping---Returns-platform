@@ -1012,12 +1012,28 @@ public class ShippingApp extends Application {
                         "-fx-cursor: hand;"
         );
         back.setOnAction(e -> {
-            try {
-                if(currentUser.getRole().equals(UserRole.MERCHANT)){
-                new MerchantDashboard().show(stage);
-                }
-            } catch (Exception ex) {
-                throw new RuntimeException(ex);
+
+            if (Session.get() == null) {
+                return;
+            }
+
+            switch (Session.get().getRole()) {
+
+                case CUSTOMER:
+                    new CustomerDashboard().show(stage);
+                    break;
+
+                case DISPATCH_STAFF:
+                    new DispatchDashboard().show(stage);
+                    break;
+
+                case MERCHANT:
+                    new MerchantDashboard().show(stage);
+                    break;
+
+                case ADMIN:
+                    new AdminDashboard().show(stage);
+                    break;
             }
         });
 
