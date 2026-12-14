@@ -81,4 +81,56 @@ public class UserDAO {
             throw new RuntimeException(e);
         }
     }
+
+
+    public void updateName(int id, String fullName) {
+
+        String sql = "UPDATE users SET full_name = ? WHERE id = ?";
+
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement query = conn.prepareStatement(sql)) {
+
+            query.setString(1, fullName);
+            query.setInt(2, id);
+
+            query.executeUpdate();
+
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void updateEmail(int id, String email) {
+
+        String sql = "UPDATE users SET email = ? WHERE id = ?";
+
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement query = conn.prepareStatement(sql)) {
+
+            query.setString(1, email);
+            query.setInt(2, id);
+
+            query.executeUpdate();
+
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void updatePassword(int id, String passwordHash) {
+
+        String sql = "UPDATE users SET password_hash = ? WHERE id = ?";
+
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement query = conn.prepareStatement(sql)) {
+
+            query.setString(1, passwordHash);
+            query.setInt(2, id);
+
+            query.executeUpdate();
+
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
 }

@@ -46,7 +46,7 @@ public class Login extends Application {
         User user = authService.login(email.getText().trim(), password.getText().trim());
         primaryStage=(Stage) ((Node) e.getSource()).getScene().getWindow();
             if (user == null) {
-                ErrorLabel.setText("Invalid email or password.");
+                ErrorLabel.setText("Invalid email or password");
                 return;
             }
             Session.set(user);

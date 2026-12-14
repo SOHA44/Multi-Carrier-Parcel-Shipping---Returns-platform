@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="GUI.Profile" stylesheets="@Login_Register.css">
+
+    <VBox alignment="CENTER" spacing="14" maxWidth="400" maxHeight="-Infinity" styleClass="auth-card">
+
+        <Label text="My Profile" styleClass="auth-title"/>
+        <Label text="View and update your account details" styleClass="auth-subtitle"/>
+
+        <TextField fx:id="nameField" promptText="Full Name" maxWidth="Infinity"/>
+        <Button text="Update Name" onAction="#onUpdateName" maxWidth="Infinity" styleClass="primary-button"/>
+
+        <Separator/>
+
+        <TextField fx:id="emailField" promptText="New Email" maxWidth="Infinity"/>
+        <PasswordField fx:id="emailPasswordField" promptText="Current Password" maxWidth="Infinity"/>
+        <Button text="Update Email" onAction="#onUpdateEmail" maxWidth="Infinity" styleClass="primary-button"/>
+
+        <Separator/>
+
+        <Label text="Change password" styleClass="auth-subtitle"/>
+        <PasswordField fx:id="currentPasswordField" promptText="Current Password" maxWidth="Infinity"/>
+        <PasswordField fx:id="newPasswordField" promptText="New Password" maxWidth="Infinity"/>
+        <PasswordField fx:id="confirmField" promptText="Confirm New Password" maxWidth="Infinity"/>
+        <Button text="Update Password" onAction="#onUpdatePassword" maxWidth="Infinity" styleClass="primary-button"/>
+
+        <Label fx:id="message" styleClass="error-label" wrapText="true"/>
+
+        <Button text="Back" onAction="#onBack" maxWidth="Infinity" styleClass="secondary-button"/>
+
+    </VBox>
+</StackPane>

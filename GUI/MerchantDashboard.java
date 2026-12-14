@@ -10,11 +10,13 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+import java.io.IOException;
+
 public class MerchantDashboard {
 
     public void show(Stage stage) {
 
-        Label title = new Label("Admin Dashboard - " + Session.get().getFullName());
+        Label title = new Label("Merchant Dashboard - " + Session.get().getFullName());
         title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
 
         Button createShipment = new Button("Create Shipment");
@@ -34,7 +36,13 @@ public class MerchantDashboard {
         addressBook.setOnAction(e -> comingSoon("Address Book"));
         trackShipment.setOnAction(e -> comingSoon("Track Shipment"));
         startReturn.setOnAction(e -> comingSoon("Start Return"));
-        profile.setOnAction(e -> comingSoon("Profile"));
+        profile.setOnAction(e -> {
+            try {
+                new Profile().start(stage);
+            } catch (IOException ex) {
+                throw new RuntimeException(ex);
+            }
+        });
 
 
         logout.setOnAction(e -> {

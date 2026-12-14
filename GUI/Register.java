@@ -22,6 +22,7 @@ public class Register {
 
     private final AuthService authService = new AuthService();
 
+
     @FXML
     private TextField nameField;
 
@@ -30,6 +31,9 @@ public class Register {
 
     @FXML
     private PasswordField passwordField;
+
+    @FXML
+    public PasswordField confirmField;
 
     @FXML
     private ComboBox<UserRole> roleBox;
@@ -62,8 +66,16 @@ public class Register {
 
 
         if (nameField.getText().isBlank() || emailField.getText().isBlank() || passwordField.getText().isBlank() || roleBox.getValue() == null) {
-            message.setText("Please fill in all fields.");
+            message.setText("Please fill in all fields");
             return;
+        }
+
+        if(!passwordField.getText().equals(confirmField.getText())){
+
+            message.setText("Passwords do not match");
+            return;
+
+
         }
 
         String result = authService.register(nameField.getText(), emailField.getText(), passwordField.getText(), roleBox.getValue());

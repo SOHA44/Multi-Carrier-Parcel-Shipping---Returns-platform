@@ -17,6 +17,8 @@
 
         <PasswordField fx:id="passwordField" promptText="Password" maxWidth="Infinity"/>
 
+        <PasswordField fx:id="confirmField" promptText="Confirm Password" maxWidth="Infinity"/>
+
         <ComboBox fx:id="roleBox" promptText="Select Role" maxWidth="Infinity"/>
 
         <Label fx:id="message" styleClass="error-label" wrapText="true"/>

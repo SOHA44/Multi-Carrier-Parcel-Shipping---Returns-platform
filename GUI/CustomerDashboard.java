@@ -10,6 +10,8 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+import java.io.IOException;
+
 public class CustomerDashboard {
 
     public void show(Stage stage) {
@@ -22,9 +24,10 @@ public class CustomerDashboard {
         Button notifications = new Button("Notifications");
         Button returns       = new Button("Start Return");
         Button addresses     = new Button("Address Book");
+        Button profile     = new Button("Profile");
         Button logout        = new Button("Logout");
 
-        for (Button b : new Button[]{shipping, track, notifications, returns, addresses, logout}){
+        for (Button b : new Button[]{shipping, track, notifications, returns, addresses, profile, logout}){
             b.setMaxWidth(250);
         }
 
@@ -33,6 +36,13 @@ public class CustomerDashboard {
         notifications.setOnAction(e -> new NotificationsScreen().show(stage));
         returns.setOnAction(e -> comingSoon("Start Return"));
         addresses.setOnAction(e -> comingSoon("Address Book"));
+        profile.setOnAction(e -> {
+            try {
+                new Profile().start(stage);
+            } catch (IOException ex) {
+                throw new RuntimeException(ex);
+            }
+        });
 
         logout.setOnAction(e -> {
             Session.clear();
@@ -43,7 +53,7 @@ public class CustomerDashboard {
             }
         });
 
-        VBox root = new VBox(12, title, shipping, track, notifications, returns, addresses, logout);        root.setAlignment(Pos.CENTER);
+        VBox root = new VBox(12, title, shipping, track, notifications, returns, addresses,profile, logout);        root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(30));
 
         stage.setTitle("Customer Dashboard");

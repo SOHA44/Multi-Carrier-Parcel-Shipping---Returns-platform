@@ -114,4 +114,58 @@ public class AuthService {
         System.out.println(result);
     }
 
+    public String updateName(User user, String newName) {
+
+        if (user == null)
+            return "No user logged in.";
+
+        if (newName == null || newName.trim().length() < 3)
+            return "Name must contain at least 3 characters.";
+
+        userDAO.updateName(user.getId(), newName.trim());
+        user.setFullName(newName.trim());
+
+        return "Name updated successfully!";
+    }
+
+    public String updateEmail(User user, String newEmail, String currentPassword) {
+
+        if (user == null) return "No user logged in.";
+
+        if (newEmail == null || !newEmail.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"))
+            return "Invalid email address.";
+
+        if (!hashPassword(currentPassword).equals(user.getPasswordHash()))
+            return "Current password is incorrect.";
+
+        String email = newEmail.trim().toLowerCase();
+
+        if (email.equals(user.getEmail()) && userDAO.emailExists(email))
+            return "Email already exists.";
+
+        userDAO.updateEmail(user.getId(), email);
+        user.setEmail(email);
+
+        return "Email updated successfully!";
+    }
+
+    public String updatePassword(User user, String currentPassword, String newPassword) {
+
+        if (user == null)
+            return "No user logged in.";
+
+        if (!hashPassword(currentPassword).equals(user.getPasswordHash()))
+            return "Current password is incorrect.";
+
+        if (newPassword == null || newPassword.length() < 8)
+            return "New password must be at least 8 characters.";
+
+        String hash = hashPassword(newPassword);
+
+        userDAO.updatePassword(user.getId(), hash);
+        user.setPasswordHash(hash);
+
+        return "Password updated successfully!";
+    }
+
 }
