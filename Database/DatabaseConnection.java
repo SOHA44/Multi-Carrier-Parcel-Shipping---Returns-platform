@@ -1,4 +1,3 @@
-
 package Database;
 
 import java.sql.Connection;
@@ -6,16 +5,24 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.ResultSet;
+import java.io.File;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class DatabaseConnection {
 
-    private static final String URL = "jdbc:sqlite:Multi-Carrier-Parcel-Shipping-Returns.db";
+    private static final String URL =
+            "jdbc:sqlite:Multi-Carrier-Parcel-Shipping-Returns.db";
+
+    private static final Logger LOGGER =
+            Logger.getLogger(DatabaseConnection.class.getName());
 
     private static DatabaseConnection instance;
 
     private DatabaseConnection() {
     }
 
+    // Singleton Pattern
     public static synchronized DatabaseConnection getInstance() {
 
         if (instance == null) {
@@ -62,9 +69,15 @@ public class DatabaseConnection {
     }
 
     // Add missing columns without deleting existing data
-    private void addColumnIfNotExists(Connection connection, String tableName, String columnName, String columnDefinition)
-            throws SQLException {
+    private void addColumnIfNotExists(
+            Connection connection,
+            String tableName,
+            String columnName,
+            String columnDefinition
+    ) throws SQLException {
+
         if (!columnExists(connection, tableName, columnName)) {
+
             String sql = "ALTER TABLE " + tableName
                     + " ADD COLUMN " + columnName
                     + " " + columnDefinition;
@@ -73,12 +86,13 @@ public class DatabaseConnection {
                 statement.execute(sql);
             }
 
-            System.out.println("Added column: " + tableName + "." + columnName);
+            LOGGER.info("Added column: " + tableName + "." + columnName);
         }
     }
 
     // Create tables
     public void initializeDatabase() {
+
         String users = """
                 CREATE TABLE IF NOT EXISTS users (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -89,13 +103,40 @@ public class DatabaseConnection {
                 )
                 """;
 
+        String shipments = """
+        CREATE TABLE IF NOT EXISTS shipments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sender_name TEXT NOT NULL,
+            receiver_name TEXT NOT NULL,
+            delivery_address TEXT NOT NULL,
+            weight REAL NOT NULL,
+            distance REAL NOT NULL,
+            description TEXT,
+            delivery_date TEXT NOT NULL,
+            status TEXT NOT NULL,
+            user_id INTEGER,
+            tracking_number TEXT,
+            courier_name TEXT,
+            cost REAL NOT NULL DEFAULT 0,
+            delivery_days INTEGER,
+            shipping_type TEXT DEFAULT 'Standard',
+            fragile INTEGER NOT NULL DEFAULT 0,
+            insurance INTEGER NOT NULL DEFAULT 0,
+            service_description TEXT,
+            FOREIGN KEY (user_id) REFERENCES users(id)
+                ON DELETE SET NULL
+        )
+        """;
+
         String pickups = """
                 CREATE TABLE IF NOT EXISTS pickups (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     shipment_id INTEGER NOT NULL,
                     address TEXT NOT NULL,
                     pickup_time TEXT NOT NULL,
-                    status TEXT NOT NULL
+                    status TEXT NOT NULL,
+                    FOREIGN KEY (shipment_id) REFERENCES shipments(id)
+                        ON DELETE CASCADE
                 )
                 """;
 
@@ -105,7 +146,9 @@ public class DatabaseConnection {
                     pickup_id INTEGER NOT NULL,
                     action TEXT NOT NULL,
                     action_time TEXT NOT NULL,
-                    performed_by TEXT NOT NULL
+                    performed_by TEXT NOT NULL,
+                    FOREIGN KEY (pickup_id) REFERENCES pickups(id)
+                        ON DELETE CASCADE
                 )
                 """;
 
@@ -115,24 +158,9 @@ public class DatabaseConnection {
                     pickup_id INTEGER NOT NULL UNIQUE,
                     staff_id INTEGER NOT NULL,
                     staff_name TEXT NOT NULL,
-                    assigned_time TEXT NOT NULL
-                )
-                """;
-        String shipments = """
-                CREATE TABLE IF NOT EXISTS shipments (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    sender_name TEXT NOT NULL,
-                    receiver_name TEXT NOT NULL,
-                    delivery_address TEXT NOT NULL,
-                    weight REAL NOT NULL,
-                    distance REAL NOT NULL,
-                    description TEXT,
-                    delivery_date TEXT NOT NULL,
-                    status TEXT NOT NULL,
-                    user_id INTEGER,
-                    tracking_number TEXT,
-                    FOREIGN KEY (user_id) REFERENCES users(id)
-                        ON DELETE SET NULL
+                    assigned_time TEXT NOT NULL,
+                    FOREIGN KEY (pickup_id) REFERENCES pickups(id)
+                        ON DELETE CASCADE
                 )
                 """;
 
@@ -146,13 +174,11 @@ public class DatabaseConnection {
                     type TEXT NOT NULL,
                     created_at TEXT NOT NULL,
                     is_read INTEGER NOT NULL DEFAULT 0,
-
                     FOREIGN KEY (user_id) REFERENCES users(id)
                         ON DELETE CASCADE
                 )
                 """;
 
-        // Store every shipment status update
         String trackingHistory = """
                 CREATE TABLE IF NOT EXISTS tracking_history (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -161,7 +187,6 @@ public class DatabaseConnection {
                     location TEXT,
                     description TEXT,
                     event_time TEXT NOT NULL,
-
                     FOREIGN KEY (shipment_id) REFERENCES shipments(id)
                         ON DELETE CASCADE
                 )
@@ -170,14 +195,13 @@ public class DatabaseConnection {
         try (Connection connection = getConnection();
              Statement statement = connection.createStatement()) {
 
+            // Create users first
             statement.execute(users);
-            statement.execute(pickups);
-            statement.execute(pickupAudit);
-            statement.execute(dispatches);
-            statement.execute(shipments);
-            statement.execute(notifications);
 
-            // Migration for existing databases
+            // Create shipments
+            statement.execute(shipments);
+
+            // Migrate existing shipments table
             addColumnIfNotExists(
                     connection,
                     "shipments",
@@ -191,44 +215,79 @@ public class DatabaseConnection {
                     "tracking_number",
                     "TEXT"
             );
+            addColumnIfNotExists(connection, "shipments", "courier_name", "TEXT");
+            addColumnIfNotExists(connection, "shipments", "cost", "REAL NOT NULL DEFAULT 0");
+            addColumnIfNotExists(connection,"shipments", "delivery_days",  "INTEGER NOT NULL DEFAULT 0");
+            addColumnIfNotExists(
+                    connection,
+                    "shipments",
+                    "shipping_type",
+                    "TEXT DEFAULT 'Standard'"
+            );
 
-            // Tracking history
+            addColumnIfNotExists(
+                    connection,
+                    "shipments",
+                    "fragile",
+                    "INTEGER NOT NULL DEFAULT 0"
+            );
+
+            addColumnIfNotExists(
+                    connection,
+                    "shipments",
+                    "insurance",
+                    "INTEGER NOT NULL DEFAULT 0"
+            );
+
+            addColumnIfNotExists(
+                    connection,
+                    "shipments",
+                    "service_description",
+                    "TEXT"
+            );
+            // Create remaining tables
+            statement.execute(pickups);
+            statement.execute(pickupAudit);
+            statement.execute(dispatches);
+            statement.execute(notifications);
             statement.execute(trackingHistory);
 
-            // Each tracking number must be unique
+            // Unique tracking number
             statement.execute("""
                     CREATE UNIQUE INDEX IF NOT EXISTS
                     idx_shipments_tracking_number
                     ON shipments(tracking_number)
                     """);
 
-            // Improve notification queries
+            // Notification index
             statement.execute("""
                     CREATE INDEX IF NOT EXISTS
                     idx_notifications_user
                     ON notifications(user_id)
                     """);
 
-            // Improve tracking history queries
+            // Tracking history index
             statement.execute("""
                     CREATE INDEX IF NOT EXISTS
                     idx_tracking_history_shipment
                     ON tracking_history(shipment_id)
                     """);
 
-            System.out.println("Database initialized successfully!");
+            LOGGER.info("Database initialized successfully!");
 
-            System.out.println(
+            LOGGER.info(
                     "Database path: " +
-                            new java.io.File(
-                                    "Multi-Carrier-Parcel-Shipping-Returns.db"
-                            ).getAbsolutePath()
+                            new File("Multi-Carrier-Parcel-Shipping-Returns.db")
+                                    .getAbsolutePath()
             );
 
         } catch (SQLException e) {
 
-            System.err.println("Database initialization failed!");
-            e.printStackTrace();
+            LOGGER.log(
+                    Level.SEVERE,
+                    "Database initialization failed!",
+                    e
+            );
         }
     }
 }

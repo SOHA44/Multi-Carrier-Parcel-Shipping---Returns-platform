@@ -388,31 +388,43 @@ public class ShippingApp extends Application {
     //  actions
 
     private void reviewShipment() {
+
         errorLabel.setText("");
+
         try {
+
             // 1. Read form values
             double w = parse(weightField);
             double d = parse(distanceField);
+
+            if (w <= 0 || d <= 0) {
+                errorLabel.setText("Weight and distance must be greater than zero.");
+                return;
+            }
+
             // 2. Build shipment using Builder Pattern
             shipment_director director = new shipment_director();
+
             director.setshipment(new shipment_builder_implementation());
 
             director.construct_shipment(
                     senderField.getText(),
                     receiverField.getText(),
-                    addressField.getText(), w, d,
-                    descField.getText());
+                    addressField.getText(),
+                    w,
+                    d,
+                    descField.getText()
+            );
 
             shipment s = director.getshipment();
 
-            // 3. Calculate price using Strategy + Decorator
+            // 3. Calculate price and delivery days
+            // Strategy + Decorator Patterns
             Quote q = quote(s.getWeight(), s.getDistance());
 
-            LocalDate deliveryDate =
-                    LocalDate.now().plusDays(q.days());
+            int days = q.days();
 
-            s.setDeliveryDate(deliveryDate);
-            s.setStatus("Pending");
+            LocalDate deliveryDate = LocalDate.now().plusDays(days);
 
             // 4. Create courier using Factory Pattern
             Courier courier = new Courier_Factory()
@@ -423,7 +435,19 @@ public class ShippingApp extends Application {
                 return;
             }
 
-            // 5. Prepare Shipment Summary
+            // 5. Assign shipment information
+            s.setDeliveryDays(days);
+            s.setDeliveryDate(deliveryDate);
+            s.setStatus("Pending");
+
+            s.setCourier(courier);
+            s.setCost((float) q.services().get_cost());
+// Save shipping strategy and extra services
+            s.setShippingType(typeBox.getValue());
+            s.setFragile(fragileBox.isSelected());
+            s.setInsurance(insuranceBox.isSelected());
+            s.setServiceDescription(q.services().get_description());
+            // 6. Prepare shipment summary
             String summary =
                     "SHIPMENT SUMMARY\n\n" +
 
@@ -444,39 +468,46 @@ public class ShippingApp extends Application {
                             "SHIPPING DETAILS\n" +
                             "Courier: " + courier.get_courier_name() + "\n" +
                             "Service: " + q.services().get_description() + "\n" +
-                            "Estimated Delivery: " +deliveryDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                            + "\n\n" +
+                            "Delivery Days: " + days + "\n" +
+                            "Estimated Delivery: " +
+                            deliveryDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) +
+                            "\n\n" +
 
                             "TOTAL COST: " +
                             money(q.services().get_cost());
 
-            // 6. Show confirmation dialog
+            // 7. Show confirmation dialog
             Alert confirmation =
                     new Alert(Alert.AlertType.CONFIRMATION);
 
             confirmation.setTitle("Shipment Summary");
+
             confirmation.setHeaderText(
                     "Review your shipment before confirming"
             );
+
             confirmation.setContentText(summary);
 
             java.util.Optional<javafx.scene.control.ButtonType> result =
                     confirmation.showAndWait();
 
-            // 7. Create shipment only if user confirms
+            // 8. Save shipment if user confirms
             if (result.isPresent() &&
                     result.get() == javafx.scene.control.ButtonType.OK) {
 
-                // Save first so SQLite can generate and assign the shipment ID.
                 boolean saved = shipmentDao.addShipment(s);
 
                 if (!saved) {
-                    errorLabel.setText("Failed to save shipment in the database.");
+                    errorLabel.setText(
+                            "Failed to save shipment in the database."
+                    );
                     return;
                 }
 
                 courier.shipparcel();
+
                 shipments.add(s);
+
                 rows.add(new Row(
                         s.getId(),
                         s.getSenderName(),
@@ -484,17 +515,22 @@ public class ShippingApp extends Application {
                         courier.get_courier_name(),
                         q.services().get_description(),
                         money(q.services().get_cost()),
-                        q.days() + "",
-                        deliveryDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                        days + " days",
+                        deliveryDate.format(
+                                DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                        )
                 ));
 
                 Alert success =
                         new Alert(Alert.AlertType.INFORMATION);
 
                 success.setTitle("Shipment Created");
+
                 success.setHeaderText("Shipment created successfully!");
+
                 success.setContentText(
-                        "Shipment ID: " + s.getId()
+                        "Shipment ID: " + s.getId() +
+                                "\nDelivery Days: " + s.getDeliveryDays()
                 );
 
                 success.showAndWait();
@@ -503,15 +539,16 @@ public class ShippingApp extends Application {
             }
 
         } catch (NumberFormatException ex) {
+
             errorLabel.setText(
                     "Weight and distance must be valid numbers."
             );
 
         } catch (IllegalArgumentException ex) {
+
             errorLabel.setText(ex.getMessage());
         }
     }
-
     /**
      * Load shipments saved in SQLite when the screen opens.
      *
@@ -525,6 +562,7 @@ public class ShippingApp extends Application {
         List<shipment> savedShipments = shipmentDao.getAllShipments();
 
         for (shipment s : savedShipments) {
+
             shipments.add(s);
 
             String deliveryDate = s.getDeliveryDate() == null
@@ -533,14 +571,24 @@ public class ShippingApp extends Application {
                     DateTimeFormatter.ofPattern("dd/MM/yyyy")
             );
 
+            String courierName = s.getCourier() == null
+                    ? "-"
+                    : s.getCourier().get_courier_name();
+
+            String service = s.getServiceDescription() == null
+                    ? "-"
+                    : s.getServiceDescription();
+
+            String days = s.getDeliveryDays() + " days";
+
             rows.add(new Row(
                     s.getId(),
                     s.getSenderName(),
                     s.getRecieverName(),
-                    "-",
-                    "-",
-                    "-",
-                    "-",
+                    courierName,
+                    service,
+                    money(s.getCost()),
+                    days,
                     deliveryDate
             ));
         }
@@ -857,14 +905,20 @@ public class ShippingApp extends Application {
 
 
     private void clearForm() {
+
         senderField.clear();
         receiverField.clear();
         addressField.clear();
         descField.clear();
         weightField.clear();
         distanceField.clear();
+
+        typeBox.setValue("Standard");
+        courierBox.setValue("DHL");
+
         fragileBox.setSelected(false);
         insuranceBox.setSelected(false);
+
         errorLabel.setText("");
     }
 

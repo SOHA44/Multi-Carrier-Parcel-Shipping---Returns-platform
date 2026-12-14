@@ -1,8 +1,11 @@
+
 package Shipping;
+
 import Couriers.Courier;
 import java.time.LocalDate;
 
 public class shipment {
+
     private int id;
     private int userId;
     private String trackingNumber;
@@ -17,7 +20,11 @@ public class shipment {
     private Courier courier;
     private basic_shipping shipping;
     private float cost;
-
+    private int deliveryDays;
+    private String shippingType;
+    private boolean fragile;
+    private boolean insurance;
+    private String serviceDescription;
     public shipment() {
     }
 
@@ -29,7 +36,6 @@ public class shipment {
         return id;
     }
 
-    // Owner User ID
     public void setUserId(int userId) {
         this.userId = userId;
     }
@@ -38,7 +44,6 @@ public class shipment {
         return userId;
     }
 
-    // Tracking Number
     public void setTrackingNumber(String trackingNumber) {
         this.trackingNumber = trackingNumber;
     }
@@ -47,10 +52,9 @@ public class shipment {
         return trackingNumber;
     }
 
-    // Sender
     public void setSenderName(String senderName) {
         if (senderName == null || senderName.isBlank()) {
-            throw new IllegalArgumentException("please fill sender name");
+            throw new IllegalArgumentException("Please fill sender name");
         }
         this.senderName = senderName;
     }
@@ -61,7 +65,7 @@ public class shipment {
 
     public void setRecieverName(String recieverName) {
         if (recieverName == null || recieverName.isBlank()) {
-            throw new IllegalArgumentException("please fill reciever name");
+            throw new IllegalArgumentException("Please fill receiver name");
         }
         this.recieverName = recieverName;
     }
@@ -72,7 +76,7 @@ public class shipment {
 
     public void setDeliveryAddress(String deliveryAddress) {
         if (deliveryAddress == null || deliveryAddress.isBlank()) {
-            throw new IllegalArgumentException("please fill delivery address");
+            throw new IllegalArgumentException("Please fill delivery address");
         }
         this.deliveryAddress = deliveryAddress;
     }
@@ -83,7 +87,7 @@ public class shipment {
 
     public void setWeight(double weight) {
         if (weight <= 0) {
-            throw new IllegalArgumentException("weight must not be negative or zero");
+            throw new IllegalArgumentException("Weight must be greater than zero");
         }
         this.weight = weight;
     }
@@ -94,7 +98,7 @@ public class shipment {
 
     public void setDistance(double distance) {
         if (distance <= 0) {
-            throw new IllegalArgumentException("distance must not be negative or zero");
+            throw new IllegalArgumentException("Distance must be greater than zero");
         }
         this.distance = distance;
     }
@@ -105,7 +109,7 @@ public class shipment {
 
     public void setDescription(String description) {
         if (description == null || description.isBlank()) {
-            throw new IllegalArgumentException("please fill description");
+            throw new IllegalArgumentException("Please fill description");
         }
         this.description = description;
     }
@@ -113,7 +117,102 @@ public class shipment {
     public String getDescription() {
         return description;
     }
+
+    public LocalDate getDeliveryDate() {
+        return DeliveryDate;
+    }
+
+    public void setDeliveryDate(LocalDate deliveryDate) {
+        if (deliveryDate == null) {
+            throw new IllegalArgumentException("Delivery date cannot be null");
+        }
+        this.DeliveryDate = deliveryDate;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        if (status == null || status.isBlank()) {
+            throw new IllegalArgumentException("Status cannot be empty");
+        }
+        this.status = status;
+    }
+
+    public Courier getCourier() {
+        return courier;
+    }
+
+    public void setCourier(Courier courier) {
+        this.courier = courier;
+    }
+
+    public basic_shipping getShipping() {
+        return shipping;
+    }
+
+    public void setShipping(basic_shipping shipping) {
+        this.shipping = shipping;
+    }
+
+    public float getCost() {
+        return cost;
+    }
+
+    public void setCost(float cost) {
+        if (cost < 0) {
+            throw new IllegalArgumentException("Cost cannot be negative");
+        }
+        this.cost = cost;
+    }
+    public int getDeliveryDays() {
+        return deliveryDays;
+    }
+
+    public void setDeliveryDays(int deliveryDays) {
+        this.deliveryDays = deliveryDays;
+    }
+    // Shipping Type
+    public String getShippingType() {
+        return shippingType;
+    }
+
+    public void setShippingType(String shippingType) {
+        if (shippingType == null || shippingType.isBlank()) {
+            throw new IllegalArgumentException("Shipping type cannot be empty");
+        }
+        this.shippingType = shippingType;
+    }
+
+    // Fragile Service
+    public boolean isFragile() {
+        return fragile;
+    }
+
+    public void setFragile(boolean fragile) {
+        this.fragile = fragile;
+    }
+
+    // Insurance Service
+    public boolean isInsurance() {
+        return insurance;
+    }
+
+    public void setInsurance(boolean insurance) {
+        this.insurance = insurance;
+    }
+
+    // Final service description from Decorator Pattern
+    public String getServiceDescription() {
+        return serviceDescription;
+    }
+
+    public void setServiceDescription(String serviceDescription) {
+        this.serviceDescription = serviceDescription;
+    }
     public shipment copy() {
+
         shipment copiedShipment = new shipment();
 
         copiedShipment.setSenderName(this.senderName);
@@ -123,21 +222,21 @@ public class shipment {
         copiedShipment.setDistance(this.distance);
         copiedShipment.setDescription(this.description);
 
+        if (this.DeliveryDate != null) {
+            copiedShipment.setDeliveryDate(this.DeliveryDate);
+        }
+
+        if (this.status != null) {
+            copiedShipment.setStatus(this.status);
+        }
+
+        copiedShipment.setUserId(this.userId);
+        copiedShipment.setTrackingNumber(this.trackingNumber);
+        copiedShipment.setId(this.id);
+        copiedShipment.setCost(this.cost);
+        copiedShipment.setCourier(this.courier);
+        copiedShipment.setShipping(this.shipping);
+
         return copiedShipment;
-    }
-
-    public LocalDate getDeliveryDate() {
-        return DeliveryDate;
-    }
-
-    public void setDeliveryDate(LocalDate actualDeliveryDate) {
-        this.DeliveryDate = actualDeliveryDate;
-    }
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
     }
 }
