@@ -1,7 +1,10 @@
 
 package GUI;
 
+import Notifications.Notification;
+import Notifications.NotificationDAO;
 import Users.Session;
+
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -12,6 +15,8 @@ import javafx.scene.layout.*;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
+import java.util.List;
+
 public class NotificationsScreen {
 
     private final String NAVY = "#172554";
@@ -21,14 +26,23 @@ public class NotificationsScreen {
     private final ObservableList<NotificationItem> notifications =
             FXCollections.observableArrayList();
 
+    private final NotificationDAO notificationDAO = new NotificationDAO();
+
     private final VBox notificationList = new VBox(12);
     private final Label unreadCount = new Label();
 
     private String currentFilter = "All";
+    private int currentUserId = -1;
 
     public void show(Stage stage) {
 
-        loadSampleNotifications();
+        // Get current logged-in user
+        if (Session.get() != null) {
+            currentUserId = Session.get().getId();
+            loadNotificationsFromDatabase();
+        } else {
+            notifications.clear();
+        }
 
         BorderPane root = new BorderPane();
         root.setStyle("-fx-background-color: " + BACKGROUND + ";");
@@ -79,10 +93,7 @@ public class NotificationsScreen {
                         "-fx-cursor: hand;"
         );
 
-        markAll.setOnAction(e -> {
-            notifications.forEach(n -> n.setRead(true));
-            refreshNotifications();
-        });
+        markAll.setOnAction(e -> markAllNotificationsAsRead());
 
         listHeader.getChildren().addAll(recentTitle, spacer, markAll);
 
@@ -108,6 +119,86 @@ public class NotificationsScreen {
         stage.show();
 
         refreshNotifications();
+    }
+
+    // Load notifications from SQLite
+    private void loadNotificationsFromDatabase() {
+
+        notifications.clear();
+
+        try {
+
+            List<Notification> databaseNotifications =
+                    notificationDAO.getNotificationsForUser(currentUserId);
+
+            for (Notification notification : databaseNotifications) {
+
+                notifications.add(
+                        new NotificationItem(
+                                notification.getId(),
+                                getNotificationIcon(notification.getType()),
+                                notification.getTitle(),
+                                notification.getMessage(),
+                                notification.getCreatedAt(),
+                                notification.isRead()
+                        )
+                );
+            }
+
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+            showError("Could not load notifications from the database.");
+        }
+    }
+
+    // Get an icon according to notification type
+    private String getNotificationIcon(String type) {
+
+        if (type == null) {
+            return "🔔";
+        }
+
+        switch (type.toUpperCase()) {
+
+            case "SHIPMENT_CREATED":
+                return "📦";
+
+            case "SHIPMENT_PICKED_UP":
+                return "🚚";
+
+            case "SHIPMENT_IN_TRANSIT":
+                return "📍";
+
+            case "OUT_FOR_DELIVERY":
+                return "🚛";
+
+            case "SHIPMENT_DELIVERED":
+                return "🏠";
+
+            default:
+                return "🔔";
+        }
+    }
+
+    // Mark all notifications as read in the database
+    private void markAllNotificationsAsRead() {
+
+        if (currentUserId == -1) {
+            return;
+        }
+
+        try {
+
+            notificationDAO.markAllAsRead(currentUserId);
+
+            notifications.forEach(n -> n.setRead(true));
+
+            refreshNotifications();
+
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+            showError("Could not update notifications.");
+        }
     }
 
     private VBox createSidebar(Stage stage) {
@@ -381,10 +472,7 @@ public class NotificationsScreen {
                         "-fx-cursor: hand;"
         );
 
-        markRead.setOnAction(e -> {
-            item.setRead(true);
-            refreshNotifications();
-        });
+        markRead.setOnAction(e -> markNotificationAsRead(item));
 
         actions.getChildren().add(markRead);
 
@@ -393,46 +481,41 @@ public class NotificationsScreen {
         return card;
     }
 
-    private void loadSampleNotifications() {
+    // Mark one notification as read in the database
+    private void markNotificationAsRead(NotificationItem item) {
 
-        if (!notifications.isEmpty()) {
+        if (currentUserId == -1) {
             return;
         }
 
-        notifications.addAll(
-                new NotificationItem(
-                        "📦",
-                        "Shipment Created",
-                        "Your shipment TRK-000125 has been created successfully.",
-                        "14 Dec 2026 - 09:00 AM",
-                        false
-                ),
-                new NotificationItem(
-                        "🚚",
-                        "Shipment Picked Up",
-                        "Your parcel TRK-000125 has been collected by the courier.",
-                        "14 Dec 2026 - 11:30 AM",
-                        false
-                ),
-                new NotificationItem(
-                        "📍",
-                        "Shipment In Transit",
-                        "Your shipment TRK-000125 is on its way.",
-                        "14 Dec 2026 - 03:45 PM",
-                        true
-                ),
-                new NotificationItem(
-                        "🏠",
-                        "Welcome!",
-                        "Welcome to the Multi-Carrier Shipping Platform.",
-                        "13 Dec 2026 - 10:00 AM",
-                        true
-                )
-        );
+        try {
+
+            notificationDAO.markAsRead(item.id, currentUserId);
+
+            item.setRead(true);
+
+            refreshNotifications();
+
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+            showError("Could not update this notification.");
+        }
     }
 
+    // Display an error message
+    private void showError(String message) {
+
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Database Error");
+        alert.setHeaderText("Notifications Error");
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    // Notification item used by the GUI
     private static class NotificationItem {
 
+        private final int id;
         private final String icon;
         private final String title;
         private final String message;
@@ -440,12 +523,14 @@ public class NotificationsScreen {
         private boolean read;
 
         public NotificationItem(
+                int id,
                 String icon,
                 String title,
                 String message,
                 String date,
-                boolean read
-        ) {
+                boolean read) {
+
+            this.id = id;
             this.icon = icon;
             this.title = title;
             this.message = message;
