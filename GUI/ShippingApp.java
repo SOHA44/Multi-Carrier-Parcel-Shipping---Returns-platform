@@ -701,7 +701,7 @@ public class ShippingApp extends Application {
 
     private void duplicateShipment() {
 
-        // 1. Get selected row
+        //  Get selected row
         Row selectedRow =
                 shipmentTable.getSelectionModel().getSelectedItem();
 
@@ -713,7 +713,7 @@ public class ShippingApp extends Application {
             return;
         }
 
-        // 2. Find original shipment
+        //  Find original shipment
         shipment originalShipment = shipments.stream()
                 .filter(s -> s.getId() == selectedRow.id())
                 .findFirst()
@@ -723,10 +723,14 @@ public class ShippingApp extends Application {
             return;
         }
 
-        // 3. Create a copy using Prototype Pattern
+        //  Create a copy using Prototype Pattern
         shipment copiedShipment = originalShipment.copy();
 
-        // 4. Fill the form with copied data
+        // Reset ID and tracking number because this will be a NEW shipment
+        copiedShipment.setId(0);
+        copiedShipment.setTrackingNumber(null);
+
+        //  Fill the form with copied data
         senderField.setText(copiedShipment.getSenderName());
         receiverField.setText(copiedShipment.getRecieverName());
         addressField.setText(copiedShipment.getDeliveryAddress());
@@ -740,10 +744,25 @@ public class ShippingApp extends Application {
                 String.valueOf(copiedShipment.getDistance())
         );
 
-        // 5. Copy courier selection
-        courierBox.setValue(selectedRow.courier());
+        //  Copy courier selection
+        courierBox.setValue(
+                copiedShipment.getCourier() == null
+                        ? null
+                        : copiedShipment.getCourier().get_courier_name()
+        );
 
-        // 6. Update price preview
+        //  Restore shipping type
+        typeBox.setValue(
+                copiedShipment.getShippingType() == null
+                        ? "Standard"
+                        : copiedShipment.getShippingType()
+        );
+
+        //  Restore Decorator services
+        fragileBox.setSelected(copiedShipment.isFragile());
+        insuranceBox.setSelected(copiedShipment.isInsurance());
+
+        // Update price preview
         updatePreview();
 
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
