@@ -449,7 +449,7 @@ public class TrackingScreen {
 
         VBox indicator = new VBox(0);
         indicator.setAlignment(Pos.TOP_CENTER);
-        indicator.setPrefWidth(42);
+        indicator.setPrefWidth(35);
 
         String icon = getTimelineIcon(title);
 

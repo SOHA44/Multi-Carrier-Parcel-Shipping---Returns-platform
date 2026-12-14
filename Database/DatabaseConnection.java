@@ -88,6 +88,23 @@ public class DatabaseConnection {
             status TEXT NOT NULL
         )
         """;
+
+        String notifications = """
+        CREATE TABLE IF NOT EXISTS notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            tracking_number TEXT,
+            title TEXT NOT NULL,
+            message TEXT NOT NULL,
+            type TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            is_read INTEGER NOT NULL DEFAULT 0,
+
+            FOREIGN KEY (user_id) REFERENCES users(id)
+                ON DELETE CASCADE
+        )
+        """;
+
         try (Connection connection = getConnection();
              Statement statement = connection.createStatement()) {
 
@@ -96,6 +113,7 @@ public class DatabaseConnection {
             statement.execute(pickupAudit);
             statement.execute(dispatches);
             statement.execute(shipments);
+            statement.execute(notifications);
 
             System.out.println("Database initialized successfully!");
             System.out.println("Database path: " +
