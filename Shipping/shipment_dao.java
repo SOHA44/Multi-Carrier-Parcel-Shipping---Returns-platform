@@ -3,7 +3,7 @@ package Shipping;
 import Database.DatabaseConnection;
 import Users.Session;
 import Users.User;
-
+import Tracking.TrackingEvent;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -505,4 +505,53 @@ public class shipment_dao {
 
         return s;
     }
+
+    // GET TRACKING HISTORY BY SHIPMENT ID
+
+    public List<TrackingEvent> getTrackingHistory(int shipmentId) {
+
+        List<TrackingEvent> events = new ArrayList<>();
+
+        String sql = """
+                SELECT id, shipment_id, status, location,
+                       description, event_time
+                FROM tracking_history
+                WHERE shipment_id = ?
+                ORDER BY event_time ASC, id ASC
+                """;
+
+        try (Connection connection =
+                     DatabaseConnection.getInstance().getConnection();
+
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setInt(1, shipmentId);
+
+            try (ResultSet rs = statement.executeQuery()) {
+
+                while (rs.next()) {
+
+                    String eventTimeValue = rs.getString("event_time");
+
+                    TrackingEvent event = new TrackingEvent(
+                            rs.getInt("id"),
+                            rs.getInt("shipment_id"),
+                            rs.getString("status"),
+                            rs.getString("location"),
+                            rs.getString("description"),
+                            LocalDateTime.parse(eventTimeValue)
+                    );
+
+                    events.add(event);
+                }
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return events;
+    }
+
 }
