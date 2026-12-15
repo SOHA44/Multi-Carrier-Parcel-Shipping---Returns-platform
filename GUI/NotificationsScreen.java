@@ -53,7 +53,7 @@ public class NotificationsScreen {
         content.setPadding(new Insets(20, 40, 35, 40));
 
         // =========================
-        // Header - Same ShippingApp Design
+        // Header
         // =========================
 
         Label title = new Label("Notifications Center");
@@ -72,7 +72,10 @@ public class NotificationsScreen {
         );
 
         VBox header = new VBox(7, title, subtitle);
+
         header.setPadding(new Insets(22, 25, 22, 25));
+        header.setMaxWidth(Double.MAX_VALUE);
+
         header.setStyle(
                 "-fx-background-color: #172D50;" +
                         "-fx-background-radius: 12;"
@@ -119,8 +122,15 @@ public class NotificationsScreen {
         });
 
         StackPane headerPane = new StackPane(header, backButton);
+
         StackPane.setAlignment(backButton, Pos.TOP_RIGHT);
         StackPane.setMargin(backButton, new Insets(22, 25, 0, 0));
+
+        // Add space around the entire header
+        BorderPane.setMargin(
+                headerPane,
+                new Insets(22, 22, 0, 22)
+        );
 
         // =========================
         // Summary Card
