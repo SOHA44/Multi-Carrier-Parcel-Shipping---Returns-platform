@@ -25,6 +25,8 @@ public class shipment {
     private boolean fragile;
     private boolean insurance;
     private String serviceDescription;
+    private int  custmoer_id ;
+    private String customer_email;
     public shipment() {
     }
 
@@ -211,6 +213,22 @@ public class shipment {
     public void setServiceDescription(String serviceDescription) {
         this.serviceDescription = serviceDescription;
     }
+    public void setcustmoer_id(int custmoer_id) {
+        this.custmoer_id = custmoer_id;
+    }
+
+    public int getCustomer_id() {
+        return custmoer_id;
+    }
+
+    public void setcustomer_email(String customer_email) {
+        this.customer_email = customer_email;
+    }
+
+    public String getCustomer_email() {
+        return customer_email; }
+
+
     // Prototype Design Pattern
     public shipment copy() {
 

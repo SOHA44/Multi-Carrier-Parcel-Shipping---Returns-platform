@@ -123,6 +123,8 @@ public class DatabaseConnection {
             fragile INTEGER NOT NULL DEFAULT 0,
             insurance INTEGER NOT NULL DEFAULT 0,
             service_description TEXT,
+            custmoer_id INTEGER,
+            customer_email  TEXT,
             FOREIGN KEY (user_id) REFERENCES users(id)
                 ON DELETE SET NULL
         )
@@ -243,6 +245,13 @@ public class DatabaseConnection {
                     connection,
                     "shipments",
                     "service_description",
+                    "TEXT"
+            );
+            addColumnIfNotExists(connection,"shipments", "customer_id",  "INTEGER");
+            addColumnIfNotExists(
+                    connection,
+                    "shipments",
+                    "customer_email",
                     "TEXT"
             );
             // Create remaining tables

@@ -36,8 +36,32 @@ public class shipment_dao {
         return addShipment(shipment, currentUser.getId());
     }
 
+    public int getCustomerIdByEmail(String customerEmail) {
 
-    // ADD SHIPMENT WITH USER ID
+        String sql = "SELECT id FROM users WHERE email = ?";
+
+        try (Connection connection =
+                     DatabaseConnection.getInstance().getConnection();
+
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setString(1, customerEmail);
+
+            try (ResultSet rs = statement.executeQuery()) {
+
+                if (rs.next()) {
+                    return rs.getInt("id");
+                }
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return -1; // Customer not found
+    }
+    // ADD SHIPMENT WITH Marchent ID
 
     public boolean addShipment(shipment shipment, int userId) {
 
@@ -56,8 +80,8 @@ public class shipment_dao {
                 (sender_name, receiver_name, delivery_address,
                  weight, distance, description, delivery_date,
                  status, user_id, courier_name, cost, delivery_days,
-                 shipping_type, fragile, insurance, service_description)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 shipping_type, fragile, insurance, service_description,customer_id,customer_email)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?,?)
                 """;
 
         Connection connection = null;
@@ -102,7 +126,8 @@ public class shipment_dao {
                         16,
                         shipment.getServiceDescription()
                 );
-
+                statement.setInt(17, shipment.getCustomer_id());
+                statement.setString(18, shipment.getCustomer_email());
                 statement.executeUpdate();
             }
 
@@ -466,6 +491,8 @@ public class shipment_dao {
 
         s.setId(rs.getInt("id"));
         s.setUserId(rs.getInt("user_id"));
+        s.setcustmoer_id(rs.getInt("customer_id"));
+        s.setcustomer_email(rs.getString("customer_email"));
         s.setTrackingNumber(rs.getString("tracking_number"));
 
         s.setDeliveryDays(rs.getInt("delivery_days"));
