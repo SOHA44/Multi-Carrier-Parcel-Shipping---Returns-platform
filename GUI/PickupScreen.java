@@ -8,6 +8,7 @@ import Pickup.Dispatch;
 import Pickup.DispatchDAO;
 import Pickup.Pickup;
 import Pickup.PickupAuditDAO;
+import Pickup.PickupService;
 import Pickup.PickupManager;
 import Pickup.PickupValidationException;
 import Pickup.ReschedulePickupCommand;
@@ -48,7 +49,8 @@ import java.util.function.Function;
 
 public class PickupScreen {
 
-    private final PickupManager manager = new PickupManager();
+    private final PickupService manager = new PickupService();
+    private final PickupManager invoker = new PickupManager();
     private final ObservableList<Pickup> pickups = FXCollections.observableArrayList();
     private final FilteredList<Pickup> pickupRows = new FilteredList<>(pickups, p -> true);
     private final FilteredList<Pickup> dispatchRows = new FilteredList<>(pickups, p -> true);
@@ -225,7 +227,7 @@ public class PickupScreen {
             return;
         }
         try {
-            manager.executeCommand(new AssignPickupCommand(manager, selected.getId(), staff));
+            invoker.executeCommand(new AssignPickupCommand(manager, selected.getId(), staff));
             showDispatchOk("Pickup #" + selected.getId() + " assigned to " + staff.name());
             refresh();
         } catch (PickupValidationException ex) {
@@ -271,7 +273,7 @@ public class PickupScreen {
             int shipmentId = Integer.parseInt(shipmentField.getText().trim());
             Pickup pickup = new Pickup(0, shipmentId, addressField.getText(), readTime());
 
-            manager.executeCommand(new SchedulePickupCommand(manager, pickup));
+            invoker.executeCommand(new SchedulePickupCommand(manager, pickup));
 
             showOk("Pickup #" + pickup.getId() + " scheduled");
             shipmentField.clear();
@@ -292,7 +294,7 @@ public class PickupScreen {
             return;
         }
         try {
-            manager.executeCommand(new ReschedulePickupCommand(manager, selected.getId(), readTime()));
+            invoker.executeCommand(new ReschedulePickupCommand(manager, selected.getId(), readTime()));
             showOk("Pickup #" + selected.getId() + " rescheduled");
             refresh();
         } catch (PickupValidationException ex) {
@@ -306,7 +308,7 @@ public class PickupScreen {
             return;
         }
         try {
-            manager.executeCommand(new CancelPickupCommand(manager, selected.getId()));
+            invoker.executeCommand(new CancelPickupCommand(manager, selected.getId()));
             showOk("Pickup #" + selected.getId() + " cancelled");
             refresh();
         } catch (PickupValidationException ex) {
@@ -320,7 +322,7 @@ public class PickupScreen {
             return;
         }
         try {
-            manager.executeCommand(new ConfirmPickupCommand(manager, selected.getId()));
+            invoker.executeCommand(new ConfirmPickupCommand(manager, selected.getId()));
             showOk("Pickup #" + selected.getId() + " confirmed");
             refresh();
         } catch (PickupValidationException ex) {
@@ -334,7 +336,7 @@ public class PickupScreen {
             return;
         }
         try {
-            manager.executeCommand(new CompletePickupCommand(manager, selected.getId()));
+            invoker.executeCommand(new CompletePickupCommand(manager, selected.getId()));
             showOk("Pickup #" + selected.getId() + " marked as picked up");
             refresh();
         } catch (PickupValidationException ex) {
