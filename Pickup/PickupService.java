@@ -87,6 +87,21 @@ public class PickupService {
         return pickup;
     }
 
+
+    private Pickup requireEditablePickup(int pickupId) {
+        Pickup pickup = requirePickup(pickupId);
+        User current = Session.get();
+        if (current != null && current.getRole() == UserRole.ADMIN) {
+            return pickup;
+        }
+        Dispatch d = dispatchDAO.findAll().get(pickupId);
+        if (d != null && (current == null || d.getStaffId() != current.getId())) {
+            throw new PickupValidationException("Pickup #" + pickupId + " is assigned to "
+                    + d.getStaffName() + ". Only " + d.getStaffName() + " or an admin can change it");
+        }
+        return pickup;
+    }
+
     public void schedulePickup(Pickup pickup) {
         validator.validateNew(pickup);
         pickupDAO.save(pickup);
@@ -96,7 +111,7 @@ public class PickupService {
     }
 
     public void confirmPickup(int pickupId) {
-        Pickup pickup = requirePickup(pickupId);
+        Pickup pickup = requireEditablePickup(pickupId);
         if (pickup.getStatus().equals("CANCELLED")) {
             throw new PickupValidationException("Cannot confirm a cancelled pickup");
         }
@@ -112,7 +127,7 @@ public class PickupService {
     }
 
     public void reschedulePickup(int pickupId, LocalDateTime newTime) {
-        Pickup pickup = requirePickup(pickupId);
+        Pickup pickup = requireEditablePickup(pickupId);
         if (pickup.getStatus().equals("CANCELLED")) {
             throw new PickupValidationException("Cannot reschedule a cancelled pickup");
         }
@@ -129,7 +144,7 @@ public class PickupService {
     }
 
     public void cancelPickup(int pickupId) {
-        Pickup pickup = requirePickup(pickupId);
+        Pickup pickup = requireEditablePickup(pickupId);
         if (pickup.getStatus().equals("CANCELLED")) {
             throw new PickupValidationException("Pickup is already cancelled");
         }
@@ -142,7 +157,7 @@ public class PickupService {
     }
 
     public void completePickup(int pickupId) {
-        Pickup pickup = requirePickup(pickupId);
+        Pickup pickup = requireEditablePickup(pickupId);
         if (pickup.getStatus().equals("CANCELLED")) {
             throw new PickupValidationException("Cannot complete a cancelled pickup");
         }
