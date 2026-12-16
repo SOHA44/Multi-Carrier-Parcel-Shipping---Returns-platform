@@ -98,6 +98,9 @@ public class AddressService {
         return value == null || value.trim().isEmpty();
     }
 
+    public Address getDefaultAddress(int userid) {
+        return addressDAO.getDefaultAddressByUserId(userid);
 
+    }
 
 }

@@ -203,4 +203,31 @@ public class AddressDAO {
                 rs.getInt("is_default") == 1
         );
     }
+
+
+    public Address getDefaultAddressByUserId(int userId) {
+
+        String sql = """
+        SELECT * FROM addresses
+        WHERE user_id = ? AND is_default = 1
+        LIMIT 1
+        """;
+
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, userId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapAddress(rs);
+                }
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to load default address", e);
+        }
+
+        return null;
+    }
 }
