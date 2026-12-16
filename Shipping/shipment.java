@@ -1,6 +1,7 @@
 
 package Shipping;
 
+import Addresses.Address;
 import Couriers.Courier;
 import java.time.LocalDate;
 

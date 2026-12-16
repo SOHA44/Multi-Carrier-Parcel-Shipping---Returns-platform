@@ -103,6 +103,25 @@ public class DatabaseConnection {
                 )
                 """;
 
+        String addresses = """
+                CREATE TABLE IF NOT EXISTS addresses (
+                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                 user_id INTEGER NOT NULL,
+                 label TEXT NOT NULL,
+                 country TEXT NOT NULL,
+                 city TEXT NOT NULL,
+                 area TEXT NOT NULL,
+                 street TEXT NOT NULL,
+                 building TEXT,
+                 apartment TEXT,
+                 postal_code TEXT,
+                 is_default INTEGER NOT NULL DEFAULT 0,
+
+        FOREIGN KEY (user_id) REFERENCES users(id)
+            ON DELETE CASCADE
+    )
+    """;
+
         String shipments = """
         CREATE TABLE IF NOT EXISTS shipments (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -197,10 +216,10 @@ public class DatabaseConnection {
         try (Connection connection = getConnection();
              Statement statement = connection.createStatement()) {
 
-            // Create users first
-            statement.execute(users);
 
-            // Create shipments
+            statement.execute(users);
+            statement.execute(addresses);
+
             statement.execute(shipments);
 
             // Migrate existing shipments table
@@ -280,6 +299,11 @@ public class DatabaseConnection {
                     CREATE INDEX IF NOT EXISTS
                     idx_tracking_history_shipment
                     ON tracking_history(shipment_id)
+                    """);
+
+            statement.execute("""
+                     CREATE INDEX IF NOT EXISTS idx_addresses_user
+                     ON addresses(user_id)
                     """);
 
             LOGGER.info("Database initialized successfully!");

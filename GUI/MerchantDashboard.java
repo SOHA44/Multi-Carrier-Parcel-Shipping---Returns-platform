@@ -33,7 +33,13 @@ public class MerchantDashboard {
 
         createShipment.setOnAction(e -> new ShippingApp().start(stage));
         myShipments.setOnAction(e -> comingSoon("My Shipments"));
-        addressBook.setOnAction(e -> comingSoon("Address Book"));
+        addressBook.setOnAction(e -> {
+            try {
+                AddressView.show(stage);
+            } catch (IOException ex) {
+                throw new RuntimeException(ex);
+            }
+        });
         trackShipment.setOnAction(e -> comingSoon("Track Shipment"));
         startReturn.setOnAction(e -> comingSoon("Start Return"));
         profile.setOnAction(e -> {

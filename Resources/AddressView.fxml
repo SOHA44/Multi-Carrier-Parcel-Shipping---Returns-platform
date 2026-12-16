@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<BorderPane xmlns="http://javafx.com/javafx/17"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="GUI.AddressView"
+            stylesheets="@Address.css">
+
+    <top>
+        <VBox spacing="6" styleClass="header">
+            <padding>
+                <Insets top="25" right="30" bottom="20" left="30"/>
+            </padding>
+
+            <HBox alignment="CENTER_LEFT">
+                <Label text="Address Book" styleClass="page-title"/>
+
+                <Region HBox.hgrow="ALWAYS"/>
+
+                <Button text="← Back" onAction="#onBack" styleClass="primary-button"/>
+            </HBox>
+
+            <Label text="Manage your saved sender and recipient addresses"
+                   styleClass="subtitle"/>
+        </VBox>
+    </top>
+
+
+    <center>
+        <HBox spacing="25" styleClass="content">
+
+            <padding>
+                <Insets top="20" right="30" bottom="20" left="30"/>
+            </padding>
+
+            <VBox spacing="15" HBox.hgrow="ALWAYS"
+                  styleClass="addresses-section">
+
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="Saved Addresses" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="Select an address to edit"
+                           styleClass="hint"/>
+                </HBox>
+
+                <ListView fx:id="addressesList"
+                          VBox.vgrow="ALWAYS"
+                          styleClass="address-list"/>
+
+                <HBox spacing="10">
+                    <Button text="Set as Default"
+                            onAction="#onSetDefault"
+                            styleClass="secondary-button"
+                            HBox.hgrow="ALWAYS"/>
+
+                    <Button text="Delete"
+                            onAction="#onDeleteAddress"
+                            styleClass="delete-button"
+                            HBox.hgrow="ALWAYS"/>
+                </HBox>
+
+            </VBox>
+
+            <!-- Address Form -->
+            <ScrollPane fitToWidth="true"
+                        hbarPolicy="NEVER"
+                        styleClass="form-scroll"
+                        prefWidth="440"
+                        HBox.hgrow="NEVER">
+
+                <content>
+                    <VBox spacing="13"
+                          prefWidth="400"
+                          styleClass="form-section">
+
+                        <Label text="Address Details"
+                               styleClass="section-title"/>
+
+                        <Label text="Address Label" styleClass="field-label"/>
+                        <TextField fx:id="labelField"
+                                   promptText="e.g. Home, Office, Warehouse"/>
+
+                        <Label text="Country" styleClass="field-label"/>
+                        <TextField fx:id="countryField" promptText="Country"/>
+
+                        <Label text="City" styleClass="field-label"/>
+                        <TextField fx:id="cityField" promptText="City"/>
+
+                        <Label text="Area" styleClass="field-label"/>
+                        <TextField fx:id="areaField" promptText="Area / District"/>
+
+                        <Label text="Street" styleClass="field-label"/>
+                        <TextField fx:id="streetField" promptText="Street name"/>
+
+                        <GridPane hgap="10">
+                            <columnConstraints>
+                                <ColumnConstraints percentWidth="50"/>
+                                <ColumnConstraints percentWidth="50"/>
+                            </columnConstraints>
+
+                            <VBox spacing="6" GridPane.columnIndex="0">
+                                <Label text="Building" styleClass="field-label"/>
+                                <TextField fx:id="buildingField"
+                                           promptText="Building number"/>
+                            </VBox>
+
+                            <VBox spacing="6" GridPane.columnIndex="1">
+                                <Label text="Apartment" styleClass="field-label"/>
+                                <TextField fx:id="apartmentField"
+                                           promptText="Apartment number"/>
+                            </VBox>
+                        </GridPane>
+
+                        <Label text="Postal Code" styleClass="field-label"/>
+                        <TextField fx:id="postalCodeField"
+                                   promptText="Postal code"/>
+
+                        <Label fx:id="messageLabel"
+                               wrapText="true"
+                               styleClass="message-label"/>
+
+                        <HBox spacing="10">
+                            <Button fx:id="saveButton"
+                                    text="Add Address"
+                                    onAction="#onSaveAddress"
+                                    styleClass="primary-button"
+                                    HBox.hgrow="ALWAYS"/>
+
+                            <Button text="Clear"
+                                    onAction="#onClearForm"
+                                    styleClass="secondary-button"/>
+                        </HBox>
+
+                    </VBox>
+                </content>
+            </ScrollPane>
+
+        </HBox>
+    </center>
+
+
+</BorderPane>

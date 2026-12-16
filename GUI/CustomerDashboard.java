@@ -19,7 +19,7 @@ public class CustomerDashboard {
         Label title = new Label("Customer Dashboard - " + Session.get().getFullName());
         title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
 
-        Button shipping      = new Button("Create Shipment");
+
         Button track         = new Button("Track Shipment");
         Button notifications = new Button("Notifications");
         Button returns       = new Button("Start Return");
@@ -27,15 +27,20 @@ public class CustomerDashboard {
         Button profile     = new Button("Profile");
         Button logout        = new Button("Logout");
 
-        for (Button b : new Button[]{shipping, track, notifications, returns, addresses, profile, logout}){
+        for (Button b : new Button[]{track, notifications, returns, addresses, profile, logout}){
             b.setMaxWidth(250);
         }
 
-        shipping.setOnAction(e -> new ShippingApp().showShippingScreen(stage));
         track.setOnAction(e -> new TrackingScreen().show(stage));
         notifications.setOnAction(e -> new NotificationsScreen().show(stage));
         returns.setOnAction(e -> comingSoon("Start Return"));
-        addresses.setOnAction(e -> comingSoon("Address Book"));
+        addresses.setOnAction(e -> {
+            try {
+                AddressView.show(stage);
+            } catch (IOException ex) {
+                throw new RuntimeException(ex);
+            }
+        });
         profile.setOnAction(e -> {
             try {
                 new Profile().start(stage);
@@ -53,7 +58,7 @@ public class CustomerDashboard {
             }
         });
 
-        VBox root = new VBox(12, title, shipping, track, notifications, returns, addresses,profile, logout);        root.setAlignment(Pos.CENTER);
+        VBox root = new VBox(12, title, track, notifications, returns, addresses,profile, logout);        root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(30));
 
         stage.setTitle("Customer Dashboard");

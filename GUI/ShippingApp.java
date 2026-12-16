@@ -20,6 +20,9 @@ import Shipping.ConsolidatedShipment;
 
 import Users.Session;
 import Users.User;
+import Addresses.Address;
+import Addresses.AddressDAO;
+import javafx.util.StringConverter;
 
 import javafx.application.Application;
 import javafx.beans.property.SimpleStringProperty;
@@ -66,7 +69,39 @@ import java.util.function.Function;
 
 public class ShippingApp extends Application {
 
+    private void loadSenderAddresses() {
+        if (currentUser == null) return;
 
+        // عدّل اسم الميثود حسب الموجود في AddressDAO عندك
+        List<Address> addresses = addressDAO.getAddressesByUserId(currentUser.getId());
+
+        senderAddressBox.getItems().setAll(addresses);
+
+        if (!addresses.isEmpty()) {
+            senderAddressBox.setValue(addresses.get(0));
+        }
+    }
+    private void setupSenderAddressBox() {
+
+        senderAddressBox.setMaxWidth(Double.MAX_VALUE);
+
+        senderAddressBox.setConverter(new StringConverter<>() {
+
+            @Override
+            public String toString(Address address) {
+                if (address == null) {
+                    return "";
+                }
+
+                return address.getLabel() + " — " + address.getFullAddress();
+            }
+
+            @Override
+            public Address fromString(String string) {
+                return null;
+            }
+        });
+    }
     private static final String CURRENCY = "EGP";
 
     private static final DateTimeFormatter DATE_FORMAT =
@@ -99,7 +134,9 @@ public class ShippingApp extends Application {
     private final TextField receiverField = new TextField();
     private final TextField customerEmailField = new TextField();
 
-    private final TextField addressField = new TextField();
+    private final ComboBox<Address> senderAddressBox = new ComboBox<>();
+    private final AddressDAO addressDAO = new AddressDAO();
+
     private final TextField descField = new TextField();
 
     private final TextField weightField = new TextField();
@@ -228,6 +265,8 @@ public class ShippingApp extends Application {
                 senderField
         );
 
+        grid.addRow(row++, new Label("Sender address"), senderAddressBox);
+
         grid.addRow(
                 row++,
                 new Label("Receiver name"),
@@ -240,11 +279,6 @@ public class ShippingApp extends Application {
                 customerEmailField
         );
 
-        grid.addRow(
-                row++,
-                new Label("Delivery address"),
-                addressField
-        );
 
 
         grid.add(new Separator(), 0, row++, 2, 1);
@@ -303,9 +337,9 @@ public class ShippingApp extends Application {
 
         Control[] controls = {
                 senderField,
+                senderAddressBox,
                 receiverField,
                 customerEmailField,
-                addressField,
                 descField,
                 weightField,
                 distanceField,
@@ -721,10 +755,17 @@ public class ShippingApp extends Application {
                     new shipment_builder_implementation()
             );
 
+            Address selectedAddress = senderAddressBox.getValue();
+
+            if (selectedAddress == null) {
+                errorLabel.setText("Please select a sender address.");
+                return;
+            }
+
             director.construct_shipment(
                     senderField.getText(),
                     receiverField.getText(),
-                    addressField.getText(),
+                    selectedAddress.getFullAddress(),
                     weight,
                     distance,
                     descField.getText()
@@ -861,12 +902,12 @@ public class ShippingApp extends Application {
                 "Shipment ID: Assigned automatically after confirmation\n\n" +
 
                 "SENDER DETAILS\n" +
-                "Sender: " + s.getSenderName() + "\n\n" +
+                "Sender: " + s.getSenderName() + "\n" +
+                "Address: " + s.getDeliveryAddress() + "\n\n" +
 
                 "RECEIVER DETAILS\n" +
                 "Receiver: " + s.getRecieverName() + "\n" +
-                "Email: " + customerEmail + "\n" +
-                "Address: " + s.getDeliveryAddress() + "\n\n" +
+                "Email: " + customerEmail + "\n\n" +
 
                 "PARCEL DETAILS\n" +
                 "Description: " + s.getDescription() + "\n" +
@@ -1086,17 +1127,16 @@ public class ShippingApp extends Application {
 
         Label sender = new Label(
                 "SENDER\n" +
-                        selectedShipment.getSenderName()
+                        selectedShipment.getSenderName() +
+                        "\n" +
+                        selectedShipment.getDeliveryAddress()
         );
 
 
         Label receiver = new Label(
                 "RECEIVER\n" +
-                        selectedShipment.getRecieverName() +
-                        "\n" +
-                        selectedShipment.getDeliveryAddress()
+                        selectedShipment.getRecieverName()
         );
-
 
         Label parcel = new Label(
                 "PARCEL DETAILS\n" +
@@ -1201,9 +1241,11 @@ public class ShippingApp extends Application {
                 original.getCustomer_email()
         );
 
-        addressField.setText(
-                copy.getDeliveryAddress()
-        );
+        senderAddressBox.getItems().stream()
+                .filter(address -> address.getFullAddress()
+                        .equals(copy.getDeliveryAddress()))
+                .findFirst()
+                .ifPresent(senderAddressBox::setValue);
 
         descField.setText(
                 copy.getDescription()
@@ -1334,7 +1376,6 @@ public class ShippingApp extends Application {
                             current.getDeliveryAddress()
                     );
 
-
             boolean sameCourier =
                     firstRow.courier().equals(
                             currentRow.courier()
@@ -1348,7 +1389,7 @@ public class ShippingApp extends Application {
 
                 new Alert(
                         Alert.AlertType.WARNING,
-                        "Selected shipments must have the same sender, receiver, address and courier."
+                        "Selected shipments must have the same sender, receiver, sender address and courier."
                 ).showAndWait();
 
                 return;
@@ -1400,10 +1441,9 @@ public class ShippingApp extends Application {
                 .append("\n");
 
 
-        summary.append("Address: ")
+        summary.append("Sender Address: ")
                 .append(first.getDeliveryAddress())
                 .append("\n");
-
 
         summary.append("Courier: ")
                 .append(firstRow.courier())
@@ -1462,7 +1502,7 @@ public class ShippingApp extends Application {
         receiverField.clear();
         customerEmailField.clear();
 
-        addressField.clear();
+        senderAddressBox.getSelectionModel().clearSelection();
         descField.clear();
 
         weightField.clear();
@@ -1568,7 +1608,10 @@ public class ShippingApp extends Application {
                 "Enter receiver's registered email"
         );
 
-        addressField.setPromptText("Enter delivery address");
+        senderAddressBox.setPromptText("Select sender address");
+
+        setupSenderAddressBox();
+        loadSenderAddresses();
 
         descField.setPromptText(
                 "Describe the parcel contents"
