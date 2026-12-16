@@ -8,6 +8,7 @@ import Pickup.Dispatch;
 import Pickup.DispatchDAO;
 import Pickup.Pickup;
 import Pickup.PickupAuditDAO;
+import Pickup.PickupDAO;
 import Pickup.PickupService;
 import Pickup.PickupManager;
 import Pickup.PickupValidationException;
@@ -60,7 +61,8 @@ public class PickupScreen {
     private final TableView<Pickup> dispatchTable = new TableView<>(dispatchRows);
     private final ComboBox<String> filterBox = new ComboBox<>();
 
-    private final TextField shipmentField = new TextField();
+    private final ComboBox<PickupDAO.ShipmentOption> shipmentBox = new ComboBox<>();
+    private Integer preselectShipmentId;
     private final TextField addressField = new TextField();
     private final DatePicker dateField = new DatePicker();
     private final TextField timeField = new TextField();
@@ -72,6 +74,12 @@ public class PickupScreen {
 
     public void show(Stage stage) {
         show(stage, 0);
+    }
+
+
+    public void show(Stage stage, int tabIndex, int shipmentId) {
+        this.preselectShipmentId = shipmentId;
+        show(stage, tabIndex);
     }
 
     // tabIndex: 0 = Pickups, 1 = Dispatch, 2 = Audit History
@@ -109,8 +117,12 @@ public class PickupScreen {
     // ############### pickups tab  ################################
 
     private VBox buildPickupsTab() {
-        shipmentField.setPromptText("Shipment ID");
-        addressField.setPromptText("Pickup address");
+        shipmentBox.setPromptText("Choose shipment  (ID | tracking | sender -> receiver)");
+        shipmentBox.setMaxWidth(Double.MAX_VALUE);
+        addressField.setPromptText("Filled automatically from the shipment");
+        addressField.setEditable(false);
+        shipmentBox.valueProperty().addListener((o, a, picked) ->
+                addressField.setText(picked == null || picked.address() == null ? "" : picked.address()));
         timeField.setPromptText("HH:mm  (e.g. 14:30)");
 
         GridPane form = new GridPane();
@@ -123,7 +135,7 @@ public class PickupScreen {
         dateField.setMaxWidth(Double.MAX_VALUE);
 
         int r = 0;
-        form.addRow(r++, new Label("Shipment ID"), shipmentField);
+        form.addRow(r++, new Label("Shipment"), shipmentBox);
         form.addRow(r++, new Label("Address"), addressField);
         form.addRow(r++, new Label("Date"), dateField);
         form.addRow(r++, new Label("Time"), timeField);
@@ -270,21 +282,25 @@ public class PickupScreen {
     private void schedule() {
         messageLabel.setText("");
         try {
-            int shipmentId = Integer.parseInt(shipmentField.getText().trim());
-            Pickup pickup = new Pickup(0, shipmentId, addressField.getText(), readTime());
+            PickupDAO.ShipmentOption picked = shipmentBox.getValue();
+            if (picked == null) {
+                showError("Choose a shipment first");
+                return;
+            }
+            int shipmentId = picked.id();
+            Pickup pickup = new Pickup(0, shipmentId, picked.address(), readTime());
 
             invoker.executeCommand(new SchedulePickupCommand(manager, pickup));
 
             showOk("Pickup #" + pickup.getId() + " scheduled");
-            shipmentField.clear();
-            addressField.clear();
+            shipmentBox.setValue(null);
             timeField.clear();
             dateField.setValue(null);
             refresh();
-        } catch (NumberFormatException ex) {
-            showError("Shipment ID must be a number");
         } catch (PickupValidationException ex) {
             showError(ex.getMessage());
+        } catch (RuntimeException ex) {
+            showError("Unexpected error: " + ex.getMessage());
         }
     }
 
@@ -379,12 +395,44 @@ public class PickupScreen {
     private void refresh() {
         assignments = manager.getAssignments();
         pickups.setAll(manager.getAllPickups());
+
+        PickupDAO.ShipmentOption keep = shipmentBox.getValue();
+        shipmentBox.getItems().setAll(manager.getShipmentOptions());
+        shipmentBox.setValue(null);
+        if (preselectShipmentId == null && keep != null) {
+            shipmentBox.getItems().stream().filter(o -> o.id() == keep.id()).findFirst()
+                    .ifPresent(shipmentBox::setValue);
+        }
+
+        if (preselectShipmentId != null) {
+            int wanted = preselectShipmentId;
+            preselectShipmentId = null;
+            var found = shipmentBox.getItems().stream().filter(o -> o.id() == wanted).findFirst();
+            if (found.isPresent()) {
+                shipmentBox.setValue(found.get());
+            } else {
+                // not in the list: it already has a pickup (or is not Pending) -> show that pickup
+                Pickup existing = null;
+                for (Pickup p : pickups) {
+                    if (p.getShipmentId() == wanted && !p.getStatus().equals("CANCELLED")) {
+                        existing = p;
+                    }
+                }
+                if (existing != null) {
+                    table.getSelectionModel().select(existing);
+                    showError("Shipment #" + wanted + " already has a pickup (#" + existing.getId() + ", "
+                            + existing.getStatus() + "), selected in the table. Use Reschedule / Cancel on it.");
+                } else {
+                    showError("Shipment #" + wanted + " is not waiting for a pickup (its status is not Pending).");
+                }
+            }
+        }
         auditRows.setAll(manager.getAuditHistory());
 
         DispatchDAO.StaffMember chosen = staffBox.getValue();
         staffBox.getItems().setAll(manager.getAssignableStaff());
         if (staffBox.getItems().size() == 1) {
-            staffBox.setValue(staffBox.getItems().get(0));   // الـ Dispatcher بيلاقي اسمه مختار
+            staffBox.setValue(staffBox.getItems().get(0));
         }
 
         if (chosen != null) {

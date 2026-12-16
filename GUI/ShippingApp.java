@@ -72,7 +72,6 @@ public class ShippingApp extends Application {
     private void loadSenderAddresses() {
         if (currentUser == null) return;
 
-        // عدّل اسم الميثود حسب الموجود في AddressDAO عندك
         List<Address> addresses = addressDAO.getAddressesByUserId(currentUser.getId());
 
         senderAddressBox.getItems().setAll(addresses);

@@ -38,13 +38,10 @@ public class shipment_dao {
 
     public int getCustomerIdByEmail(String customerEmail) {
 
-        String sql = "SELECT id FROM users WHERE email = ?";
+        String sql = "SELECT id FROM users WHERE LOWER(email) = ?";
 
-        try (Connection connection =
-                     DatabaseConnection.getInstance().getConnection();
-
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (Connection connection = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, customerEmail);
 

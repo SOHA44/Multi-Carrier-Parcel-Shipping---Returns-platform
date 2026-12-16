@@ -10,7 +10,7 @@ import java.util.Map;
 
 public class PickupService {
 
-    public static final int MAX_PICKUPS_PER_STAFF_PER_DAY = 2;
+    public static final int MAX_PICKUPS_PER_STAFF_PER_DAY = 5;
 
     private PickupDAO pickupDAO = new PickupDAO();
     private PickupAuditDAO auditDAO = new PickupAuditDAO();
@@ -24,6 +24,14 @@ public class PickupService {
 
     public List<Pickup> getAllPickups() {
         return pickupDAO.findAll();
+    }
+
+    public List<PickupDAO.ShipmentOption> getShipmentOptions() {
+        return pickupDAO.findShipmentOptions();
+    }
+
+    public java.util.Map<Integer, String> getPickupStatusByShipment() {
+        return pickupDAO.findPickupStatusByShipment();
     }
 
     public void logAction(int pickupId, String action) {

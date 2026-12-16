@@ -6,13 +6,14 @@ public class PickupValidator {
 
     public static final int MAX_PICKUPS_PER_HOUR = 3;
 
-    private final PickupDAO dao;
+    private PickupDAO dao;
 
     public PickupValidator(PickupDAO dao) {
         this.dao = dao;
     }
 
     public void validateNew(Pickup pickup) {
+        validateShipment(pickup.getShipmentId());
         validateAddress(pickup.getPickupAddress());
         validateTime(pickup.getPickupTime());
         validateCapacity(pickup.getPickupTime(), -1);
@@ -32,6 +33,19 @@ public class PickupValidator {
     private void validateTime(LocalDateTime time) {
         if (time == null || time.isBefore(LocalDateTime.now())) {
             throw new PickupValidationException("Pickup time must be in the future");
+        }
+    }
+
+    private void validateShipment(int shipmentId) {
+        if (!dao.shipmentExists(shipmentId)) {
+            throw new PickupValidationException("Shipment #" + shipmentId + " does not exist");
+        }
+        for (Pickup p : dao.findAll()) {
+            boolean active = p.getStatus().equals("SCHEDULED") || p.getStatus().equals("CONFIRMED");
+            if (p.getShipmentId() == shipmentId && active) {
+                throw new PickupValidationException(
+                        "Shipment #" + shipmentId + " already has an active pickup (#" + p.getId() + ")");
+            }
         }
     }
 

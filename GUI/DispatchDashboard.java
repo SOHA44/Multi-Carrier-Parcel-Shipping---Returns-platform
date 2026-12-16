@@ -31,7 +31,7 @@ public class DispatchDashboard {
             b.setMaxWidth(250);
         }
 
-        shipments.setOnAction(e -> comingSoon("All Shipments"));
+        shipments.setOnAction(e -> new ShipmentsScreen().show(stage));
         pickups.setOnAction(e -> new PickupScreen().show(stage));
         tracking.setOnAction(e -> comingSoon("Tracking Events"));
         exceptions.setOnAction(e -> comingSoon("Exceptions"));

@@ -14,7 +14,7 @@ public class PickupManager {
         executedCommands.add(command);
     }
 
-    public List<PickupCommand> getExecutedCommands() {
-        return Collections.unmodifiableList(executedCommands);
-    }
+//    public List<PickupCommand> getExecutedCommands() {
+//        return Collections.unmodifiableList(executedCommands);
+//    }
 }
