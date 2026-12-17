@@ -1,8 +1,9 @@
 
 package Shipping;
 
-import Addresses.Address;
-import Couriers.Courier;
+import Shipping.Couriers_Factory.Courier;
+import Shipping.Decorator_pattern.basic_shipping;
+
 import java.time.LocalDate;
 
 public class shipment {

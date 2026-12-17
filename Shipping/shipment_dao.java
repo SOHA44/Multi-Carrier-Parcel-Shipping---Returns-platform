@@ -1,9 +1,13 @@
+
 package Shipping;
 
 import Database.DatabaseConnection;
+import Shipping.Builder_pattern.shipment_builder;
+import Shipping.Builder_pattern.shipment_builder_implementation;
 import Users.Session;
 import Users.User;
 import Tracking.TrackingEvent;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -11,8 +15,8 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 
-import Couriers.Courier;
-import Couriers.Courier_Factory;
+import Shipping.Couriers_Factory.Courier;
+import Shipping.Couriers_Factory.Courier_Factory;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -36,12 +40,17 @@ public class shipment_dao {
         return addShipment(shipment, currentUser.getId());
     }
 
+    // GET CUSTOMER ID BY EMAIL
+
     public int getCustomerIdByEmail(String customerEmail) {
 
-        String sql = "SELECT id FROM users WHERE LOWER(email) = ?";
+        String sql = "SELECT id FROM users WHERE LOWER(email) = LOWER(?)";
 
-        try (Connection connection = DatabaseConnection.getInstance().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection =
+                     DatabaseConnection.getInstance().getConnection();
+
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setString(1, customerEmail);
 
@@ -56,9 +65,10 @@ public class shipment_dao {
             e.printStackTrace();
         }
 
-        return -1; // Customer not found
+        return -1;
     }
-    // ADD SHIPMENT WITH Marchent ID
+
+    // ADD SHIPMENT WITH MERCHANT ID
 
     public boolean addShipment(shipment shipment, int userId) {
 
@@ -77,188 +87,191 @@ public class shipment_dao {
                 (sender_name, receiver_name, delivery_address,
                  weight, distance, description, delivery_date,
                  status, user_id, courier_name, cost, delivery_days,
-                 shipping_type, fragile, insurance, service_description,customer_id,customer_email)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?,?)
+                 shipping_type, fragile, insurance, service_description,
+                 customer_id, customer_email)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
 
-        Connection connection = null;
+        try (Connection connection =
+                     DatabaseConnection.getInstance().getConnection()) {
 
-        try {
-
-            connection = DatabaseConnection.getInstance().getConnection();
             connection.setAutoCommit(false);
 
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            try {
 
-                statement.setString(1, shipment.getSenderName());
-                statement.setString(2, shipment.getRecieverName());
-                statement.setString(3, shipment.getDeliveryAddress());
+                // INSERT SHIPMENT
 
-                statement.setDouble(4, shipment.getWeight());
-                statement.setDouble(5, shipment.getDistance());
+                int shipmentId;
 
-                statement.setString(6, shipment.getDescription());
-                statement.setString(7, shipment.getDeliveryDate().toString());
-                statement.setString(8, shipment.getStatus());
+                try (PreparedStatement statement =
+                             connection.prepareStatement(
+                                     sql,
+                                     Statement.RETURN_GENERATED_KEYS
+                             )) {
 
-                statement.setInt(9, userId);
+                    statement.setString(1, shipment.getSenderName());
+                    statement.setString(2, shipment.getRecieverName());
+                    statement.setString(3, shipment.getDeliveryAddress());
 
-                statement.setString(
-                        10,
-                        shipment.getCourier().get_courier_name()
-                );
+                    statement.setDouble(4, shipment.getWeight());
+                    statement.setDouble(5, shipment.getDistance());
 
-                statement.setFloat(11, shipment.getCost());
-                statement.setInt(12, shipment.getDeliveryDays());
+                    statement.setString(6, shipment.getDescription());
+                    statement.setString(7, shipment.getDeliveryDate().toString());
+                    statement.setString(8, shipment.getStatus());
 
-                // SAVE SHIPPING CONFIGURATION
+                    statement.setInt(9, userId);
 
-                statement.setString(13, shipment.getShippingType());
+                    statement.setString(
+                            10,
+                            shipment.getCourier().get_courier_name()
+                    );
 
-                statement.setInt(14, shipment.isFragile() ? 1 : 0);
+                    statement.setFloat(11, shipment.getCost());
+                    statement.setInt(12, shipment.getDeliveryDays());
 
-                statement.setInt(15, shipment.isInsurance() ? 1 : 0);
+                    statement.setString(13, shipment.getShippingType());
 
-                statement.setString(
-                        16,
-                        shipment.getServiceDescription()
-                );
-                statement.setInt(17, shipment.getCustomer_id());
-                statement.setString(18, shipment.getCustomer_email());
-                statement.executeUpdate();
-            }
+                    statement.setInt(14, shipment.isFragile() ? 1 : 0);
+                    statement.setInt(15, shipment.isInsurance() ? 1 : 0);
 
-            // GET GENERATED ID
+                    statement.setString(16, shipment.getServiceDescription());
 
-            int shipmentId;
+                    statement.setInt(17, shipment.getCustomer_id());
+                    statement.setString(18, shipment.getCustomer_email());
 
-            try (Statement idStatement = connection.createStatement();
-                 ResultSet rs = idStatement.executeQuery(
-                         "SELECT last_insert_rowid()")) {
+                    statement.executeUpdate();
 
-                if (!rs.next()) {
-                    throw new SQLException("Could not retrieve shipment ID.");
+                    try (ResultSet keys = statement.getGeneratedKeys()) {
+
+                        if (!keys.next()) {
+                            throw new SQLException(
+                                    "Could not retrieve shipment ID."
+                            );
+                        }
+
+                        shipmentId = keys.getInt(1);
+                    }
                 }
 
-                shipmentId = rs.getInt(1);
+                // GENERATE TRACKING NUMBER
+
+                String trackingNumber =
+                        String.format("TRK-%06d", shipmentId);
+
+                String updateSQL = """
+                        UPDATE shipments
+                        SET tracking_number = ?
+                        WHERE id = ?
+                        """;
+
+                try (PreparedStatement updateStatement =
+                             connection.prepareStatement(updateSQL)) {
+
+                    updateStatement.setString(1, trackingNumber);
+                    updateStatement.setInt(2, shipmentId);
+
+                    updateStatement.executeUpdate();
+                }
+
+                // INSERT FIRST TRACKING HISTORY
+
+                String historySQL = """
+                        INSERT INTO tracking_history
+                        (shipment_id, status, location, description, event_time)
+                        VALUES (?, ?, ?, ?, ?)
+                        """;
+
+                try (PreparedStatement historyStatement =
+                             connection.prepareStatement(historySQL)) {
+
+                    historyStatement.setInt(1, shipmentId);
+                    historyStatement.setString(2, "SHIPMENT_CREATED");
+                    historyStatement.setNull(3, Types.VARCHAR);
+
+                    historyStatement.setString(
+                            4,
+                            "Shipment created successfully."
+                    );
+
+                    historyStatement.setString(
+                            5,
+                            LocalDateTime.now().toString()
+                    );
+
+                    historyStatement.executeUpdate();
+                }
+
+                // CREATE NOTIFICATION
+
+                String notificationSQL = """
+                        INSERT INTO notifications
+                        (user_id, tracking_number, title, message,
+                         type, created_at, is_read)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        """;
+
+                try (PreparedStatement notificationStatement =
+                             connection.prepareStatement(notificationSQL)) {
+
+                    notificationStatement.setInt(1, userId);
+                    notificationStatement.setString(2, trackingNumber);
+
+                    notificationStatement.setString(
+                            3,
+                            "Shipment Created"
+                    );
+
+                    notificationStatement.setString(
+                            4,
+                            "Your shipment has been created successfully. Tracking Number: "
+                                    + trackingNumber
+                    );
+
+                    notificationStatement.setString(5, "SHIPMENT_CREATED");
+
+                    notificationStatement.setString(
+                            6,
+                            LocalDateTime.now().toString()
+                    );
+
+                    notificationStatement.setInt(7, 0);
+
+                    notificationStatement.executeUpdate();
+                }
+
+                // COMMIT TRANSACTION
+
+                connection.commit();
+
+                // UPDATE JAVA OBJECT
+
+                shipment.setId(shipmentId);
+                shipment.setUserId(userId);
+                shipment.setTrackingNumber(trackingNumber);
+
+                return true;
+
+            } catch (SQLException e) {
+
+                connection.rollback();
+
+                e.printStackTrace();
+
+                return false;
+
+            } finally {
+
+                connection.setAutoCommit(true);
             }
-
-            // GENERATE TRACKING NUMBER
-
-            String trackingNumber =
-                    String.format("TRK-%06d", shipmentId);
-
-            String updateSQL = """
-                    UPDATE shipments
-                    SET tracking_number = ?
-                    WHERE id = ?
-                    """;
-
-            try (PreparedStatement updateStatement =
-                         connection.prepareStatement(updateSQL)) {
-
-                updateStatement.setString(1, trackingNumber);
-                updateStatement.setInt(2, shipmentId);
-
-                updateStatement.executeUpdate();
-            }
-
-            // INSERT FIRST TRACKING HISTORY
-
-            String historySQL = """
-                    INSERT INTO tracking_history
-                    (shipment_id, status, location, description, event_time)
-                    VALUES (?, ?, ?, ?, ?)
-                    """;
-
-            try (PreparedStatement historyStatement =
-                         connection.prepareStatement(historySQL)) {
-
-                historyStatement.setInt(1, shipmentId);
-                historyStatement.setString(2, "SHIPMENT_CREATED");
-                historyStatement.setNull(3, Types.VARCHAR);
-
-                historyStatement.setString(
-                        4,
-                        "Shipment created successfully."
-                );
-
-                historyStatement.setString(
-                        5,
-                        LocalDateTime.now().toString()
-                );
-
-                historyStatement.executeUpdate();
-            }
-            // CREATE NOTIFICATION FOR SHIPMENT OWNER
-
-            String notificationSQL = """
-        INSERT INTO notifications
-        (user_id, tracking_number, title, message, type, created_at, is_read)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-        """;
-
-            try (PreparedStatement notificationStatement =
-                         connection.prepareStatement(notificationSQL)) {
-
-                notificationStatement.setInt(1, userId);
-                notificationStatement.setString(2, trackingNumber);
-                notificationStatement.setString(3, "Shipment Created");
-
-                notificationStatement.setString(
-                        4,
-                        "Your shipment has been created successfully. Tracking Number: "
-                                + trackingNumber
-                );
-
-                notificationStatement.setString(5, "SHIPMENT_CREATED");
-                notificationStatement.setString(
-                        6,
-                        LocalDateTime.now().toString()
-                );
-                notificationStatement.setInt(7, 0);
-
-                notificationStatement.executeUpdate();
-            }
-
-            // COMMIT
-
-            connection.commit();
-
-            // UPDATE JAVA OBJECT
-
-            shipment.setId(shipmentId);
-            shipment.setUserId(userId);
-            shipment.setTrackingNumber(trackingNumber);
-
-            return true;
 
         } catch (SQLException e) {
 
-            if (connection != null) {
-                try {
-                    connection.rollback();
-                } catch (SQLException rollbackException) {
-                    rollbackException.printStackTrace();
-                }
-            }
-
             e.printStackTrace();
+
             return false;
-
-        } finally {
-
-            if (connection != null) {
-                try {
-                    connection.setAutoCommit(true);
-                    connection.close();
-                } catch (SQLException e) {
-                    e.printStackTrace();
-                }
-            }
         }
     }
-
 
     // GET SHIPMENT BY ID
 
@@ -287,7 +300,6 @@ public class shipment_dao {
 
         return null;
     }
-
 
     // GET SHIPMENT BY TRACKING NUMBER
 
@@ -320,25 +332,28 @@ public class shipment_dao {
         return null;
     }
 
-
-    // GET ALL SHIPMENTS
+    // GET ALL SHIPMENTS FOR SPECIFIC MERCHANT
 
     public List<shipment> getAllShipments() {
 
         List<shipment> shipments = new ArrayList<>();
 
-        String sql = "SELECT * FROM shipments ORDER BY id DESC";
+        String sql = """
+                SELECT * FROM shipments
+                ORDER BY id DESC
+                """;
 
         try (Connection connection =
                      DatabaseConnection.getInstance().getConnection();
 
              PreparedStatement statement =
-                     connection.prepareStatement(sql);
+                     connection.prepareStatement(sql)) {
 
-             ResultSet rs = statement.executeQuery()) {
+            try (ResultSet rs = statement.executeQuery()) {
 
-            while (rs.next()) {
-                shipments.add(mapShipment(rs));
+                while (rs.next()) {
+                    shipments.add(mapShipment(rs));
+                }
             }
 
         } catch (SQLException e) {
@@ -347,7 +362,36 @@ public class shipment_dao {
 
         return shipments;
     }
+// get all shipments
+public List<shipment> getAllShipments_forspecific_marchent(int userId) {
 
+    List<shipment> shipments = new ArrayList<>();
+
+    String sql = """
+                SELECT * FROM shipments
+                WHERE user_id = ?
+                ORDER BY id DESC
+                """;
+
+    try (Connection connection =
+                 DatabaseConnection.getInstance().getConnection();
+
+         PreparedStatement statement =
+                 connection.prepareStatement(sql)) {
+
+        try (ResultSet rs = statement.executeQuery()) {
+
+            while (rs.next()) {
+                shipments.add(mapShipment(rs));
+            }
+        }
+
+    } catch (SQLException e) {
+        e.printStackTrace();
+    }
+
+    return shipments;
+}
 
     // UPDATE SHIPMENT
 
@@ -406,18 +450,12 @@ public class shipment_dao {
             statement.setFloat(10, shipment.getCost());
             statement.setInt(11, shipment.getDeliveryDays());
 
-            // UPDATE SHIPPING CONFIGURATION
-
             statement.setString(12, shipment.getShippingType());
 
             statement.setInt(13, shipment.isFragile() ? 1 : 0);
-
             statement.setInt(14, shipment.isInsurance() ? 1 : 0);
 
-            statement.setString(
-                    15,
-                    shipment.getServiceDescription()
-            );
+            statement.setString(15, shipment.getServiceDescription());
 
             statement.setInt(16, shipment.getId());
 
@@ -429,7 +467,6 @@ public class shipment_dao {
 
         return false;
     }
-
 
     // DELETE SHIPMENT
 
@@ -453,7 +490,6 @@ public class shipment_dao {
 
         return false;
     }
-
 
     // MAP RESULTSET TO SHIPMENT USING BUILDER PATTERN
 
@@ -488,8 +524,10 @@ public class shipment_dao {
 
         s.setId(rs.getInt("id"));
         s.setUserId(rs.getInt("user_id"));
+
         s.setcustmoer_id(rs.getInt("customer_id"));
         s.setcustomer_email(rs.getString("customer_email"));
+
         s.setTrackingNumber(rs.getString("tracking_number"));
 
         s.setDeliveryDays(rs.getInt("delivery_days"));
@@ -577,5 +615,4 @@ public class shipment_dao {
 
         return events;
     }
-
 }

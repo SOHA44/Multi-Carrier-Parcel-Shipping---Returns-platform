@@ -1,20 +1,20 @@
 package GUI;
 
-import Couriers.Courier;
-import Couriers.Courier_Factory;
+import Shipping.Couriers_Factory.Courier;
+import Shipping.Couriers_Factory.Courier_Factory;
 
-import Shipping.Economy_Shipping;
-import Shipping.Express_Shipping;
-import Shipping.Fragile_Service;
-import Shipping.Insurance_Service;
-import Shipping.Shipping_Context;
-import Shipping.Shipping_Services;
-import Shipping.Shipping_Strategy;
-import Shipping.Standard_Shipping;
-import Shipping.basic_shipping;
+import Shipping.Strategy_pattern.Economy_Shipping;
+import Shipping.Strategy_pattern.Express_Shipping;
+import Shipping.Decorator_pattern.Fragile_Service;
+import Shipping.Decorator_pattern.Insurance_Service;
+import Shipping.Strategy_pattern.Shipping_Context;
+import Shipping.Decorator_pattern.Shipping_Services;
+import Shipping.Strategy_pattern.Shipping_Strategy;
+import Shipping.Strategy_pattern.Standard_Shipping;
+import Shipping.Decorator_pattern.basic_shipping;
 import Shipping.shipment;
-import Shipping.shipment_builder_implementation;
-import Shipping.shipment_director;
+import Shipping.Builder_pattern.shipment_builder_implementation;
+import Shipping.Builder_pattern.shipment_director;
 import Shipping.shipment_dao;
 import Shipping.ConsolidatedShipment;
 
@@ -953,7 +953,6 @@ public class ShippingApp extends Application {
         courier.shipparcel();
 
         // Add shipment to application data
-
         shipments.add(s);
 
 
@@ -995,41 +994,43 @@ public class ShippingApp extends Application {
 
     //LOAD SHIPMENTS FROM DATABASE
 
+    // LOAD SHIPMENTS FROM DATABASE
+
     private void loadShipments() {
 
         shipments.clear();
         rows.clear();
 
-        List<shipment> savedShipments =
-                shipmentDao.getAllShipments();
+        if (currentUser == null) {
+            errorLabel.setText("Please log in first.");
+            return;
+        }
 
+        List<shipment> savedShipments =
+                shipmentDao.getAllShipments_forspecific_marchent(
+                        currentUser.getId()
+                );
 
         for (shipment s : savedShipments) {
 
             shipments.add(s);
-
 
             String deliveryDate =
                     s.getDeliveryDate() == null
                             ? "-"
                             : s.getDeliveryDate().format(DATE_FORMAT);
 
-
             String courierName =
                     s.getCourier() == null
                             ? "-"
                             : s.getCourier().get_courier_name();
-
 
             String service =
                     s.getServiceDescription() == null
                             ? "-"
                             : s.getServiceDescription();
 
-
-            String days =
-                    s.getDeliveryDays() + " days";
-
+            String days = s.getDeliveryDays() + " days";
 
             rows.add(new Row(
                     s.getId(),
@@ -1042,6 +1043,7 @@ public class ShippingApp extends Application {
                     deliveryDate
             ));
         }
+
     }
 
 
