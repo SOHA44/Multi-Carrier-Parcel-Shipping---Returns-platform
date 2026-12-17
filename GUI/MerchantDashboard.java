@@ -1,6 +1,7 @@
 package GUI;
 
 import Users.Session;
+import Reports.ReportsScreen;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -24,10 +25,11 @@ public class MerchantDashboard {
         Button  addressBook    = new Button(" Address Book");
         Button trackShipment    = new Button("Track Shipment");
         Button trackRequests    = new Button("Track Customers Requests");
+        Button reports         = new Button("Reports & Analytics");
         Button profile     = new Button("Profile");
         Button logout      = new Button("Logout");
 
-        for (Button b : new Button[]{createShipment, myShipments, addressBook, trackShipment, trackRequests,profile, logout}) {
+        for (Button b : new Button[]{createShipment, myShipments, addressBook, trackShipment, trackRequests, reports, profile, logout}) {
             b.setMaxWidth(250);
         }
 
@@ -42,6 +44,7 @@ public class MerchantDashboard {
         });
         trackShipment.setOnAction(e -> comingSoon("Track Shipment"));
         trackRequests.setOnAction(e -> new MerchantRequestsDashboard(stage).show());
+        reports.setOnAction(e -> new ReportsScreen(true).show(stage));
         profile.setOnAction(e -> {
             try {
                 new Profile().start(stage);
@@ -60,7 +63,7 @@ public class MerchantDashboard {
             }
         });
 
-        VBox root = new VBox(12, title, createShipment, myShipments, addressBook, trackShipment, trackRequests, profile,logout);
+        VBox root = new VBox(12, title, createShipment, myShipments, addressBook, trackShipment, trackRequests, reports, profile,logout);
         root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(30));
 

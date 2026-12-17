@@ -1,6 +1,7 @@
 package GUI;
 
 import Users.Session;
+import Reports.ReportsScreen;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -34,7 +35,7 @@ public class AdminDashboard {
         couriers.setOnAction(e -> comingSoon("Manage Couriers"));
         shipments.setOnAction(e -> new ShipmentsScreen().show(stage));
         pickups.setOnAction(e -> new PickupScreen().show(stage));
-        reports.setOnAction(e -> comingSoon("Reports"));
+        reports.setOnAction(e -> new ReportsScreen(false).show(stage));
 
         logout.setOnAction(e -> {
             Session.clear();
