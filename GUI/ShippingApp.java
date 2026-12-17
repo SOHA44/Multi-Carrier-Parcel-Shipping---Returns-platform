@@ -2,7 +2,6 @@ package GUI;
 
 import Addresses.Address;
 import Addresses.AddressDAO;
-import Shipping.ConsolidatedShipment;
 import Shipping.Builder_pattern.shipment_builder_implementation;
 import Shipping.Builder_pattern.shipment_director;
 import Shipping.Couriers_Factory.Courier;
@@ -71,7 +70,6 @@ public class ShippingApp extends javafx.application.Application {
     private final Map<String, Shipping_Strategy> strategies = new LinkedHashMap<>();
     private final ObservableList<Row> rows = FXCollections.observableArrayList();
     private final ObservableList<shipment> shipments = FXCollections.observableArrayList();
-    private final ObservableList<ConsolidatedShipment> consolidatedShipments = FXCollections.observableArrayList();
 
     private final TableView<Row> shipmentTable = new TableView<>();
 
