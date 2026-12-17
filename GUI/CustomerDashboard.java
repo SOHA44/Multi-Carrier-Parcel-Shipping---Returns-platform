@@ -33,7 +33,11 @@ public class CustomerDashboard {
 
         track.setOnAction(e -> new TrackingScreen().show(stage));
         notifications.setOnAction(e -> new NotificationsScreen().show(stage));
-        returns.setOnAction(e -> comingSoon("Start Return"));
+        returns.setOnAction(e -> {
+            CustomerRequestsDashboard menu = new CustomerRequestsDashboard(stage);
+            menu.show();
+        });
+
         addresses.setOnAction(e -> {
             try {
                 AddressView.show(stage);

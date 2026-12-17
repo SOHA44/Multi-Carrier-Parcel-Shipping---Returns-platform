@@ -214,7 +214,58 @@ public class DatabaseConnection {
                         ON DELETE CASCADE
                 )
                 """;
+        String return_requests = """
+        CREATE TABLE IF NOT EXISTS return_requests (
+        return_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        shipment_id INTEGER NOT NULL,
+        tracking_number TEXT NOT NULL,
+        user_id INTEGER NOT NULL,
+        merchant_id INTEGER NOT NULL,
+        customer_email TEXT,
+        reason TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Pending',
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+        FOREIGN KEY (shipment_id)
+            REFERENCES shipments(id)
+            ON DELETE CASCADE,
+
+        FOREIGN KEY (user_id)
+            REFERENCES users(id)
+            ON DELETE CASCADE,
+
+        FOREIGN KEY (merchant_id)
+            REFERENCES users(id)
+            ON DELETE CASCADE
+    )
+    """;
+
+        String claims = """
+        CREATE TABLE IF NOT EXISTS claims (
+        claim_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        shipment_id INTEGER NOT NULL,
+        tracking_number TEXT NOT NULL,
+        customer_id INTEGER NOT NULL,
+        merchant_id INTEGER NOT NULL,
+        customer_email TEXT,
+        problem_type TEXT NOT NULL,
+        description TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Pending',
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+        FOREIGN KEY (shipment_id)
+            REFERENCES shipments(id)
+            ON DELETE CASCADE,
+
+        FOREIGN KEY (customer_id)
+            REFERENCES users(id)
+            ON DELETE CASCADE,
+
+        FOREIGN KEY (merchant_id)
+            REFERENCES users(id)
+            ON DELETE CASCADE
+    )
+    """;
         try (Connection connection = getConnection();
              Statement statement = connection.createStatement()) {
 
@@ -281,6 +332,8 @@ public class DatabaseConnection {
             statement.execute(dispatches);
             statement.execute(notifications);
             statement.execute(trackingHistory);
+            statement.execute(return_requests);
+            statement.execute(claims);
 
             // Unique tracking number
             statement.execute("""

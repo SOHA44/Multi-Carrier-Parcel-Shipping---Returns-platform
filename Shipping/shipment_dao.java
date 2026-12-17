@@ -68,6 +68,52 @@ public class shipment_dao {
         return -1;
     }
 
+
+    public String getCustomerEmail(String trackingNumber) {
+        String sql = "SELECT customer_email FROM shipments WHERE tracking_number= ?";
+
+        try (Connection connection = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, trackingNumber);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    return resultSet.getString("customer_email");
+                }
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Error retrieving customer email: " + e.getMessage());
+        }
+
+        return null;
+    }
+    
+    public boolean hasReturnRequest(String trackingNumber) {
+
+        String sql = "SELECT 1 FROM return_requests WHERE tracking_number = ? LIMIT 1";
+
+        try {
+            Connection connection = DatabaseConnection.getInstance().getConnection();
+
+            PreparedStatement statement = connection.prepareStatement(sql);
+            statement.setString(1, trackingNumber);
+
+            ResultSet result = statement.executeQuery();
+
+            boolean exists = result.next();
+
+            result.close();
+            statement.close();
+
+            return exists;
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
     // ADD SHIPMENT WITH MERCHANT ID
 
     public boolean addShipment(shipment shipment, int userId) {
@@ -362,37 +408,37 @@ public class shipment_dao {
 
         return shipments;
     }
-// get all shipments
-public List<shipment> getAllShipments_forspecific_marchent(int userId) {
+    // get all shipments
+    public List<shipment> getAllShipments_forspecific_marchent(int userId) {
 
-    List<shipment> shipments = new ArrayList<>();
+        List<shipment> shipments = new ArrayList<>();
 
-    String sql = """
+        String sql = """
                 SELECT * FROM shipments
                 WHERE user_id = ?
                 ORDER BY id DESC
                 """;
 
-    try (Connection connection =
-                 DatabaseConnection.getInstance().getConnection();
+        try (Connection connection =
+                     DatabaseConnection.getInstance().getConnection();
 
-         PreparedStatement statement =
-                 connection.prepareStatement(sql)) {
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
-        statement.setInt(1, userId);
+            statement.setInt(1, userId);
 
-        try (ResultSet rs = statement.executeQuery()) {
+            try (ResultSet rs = statement.executeQuery()) {
 
-            while (rs.next()) {
-                shipments.add(mapShipment(rs));
+                while (rs.next()) {
+                    shipments.add(mapShipment(rs));
+                }
             }
-        }
 
-    } catch (SQLException e) {
-        e.printStackTrace();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return shipments;
     }
-    return shipments;
-}
 
     // UPDATE SHIPMENT
 
