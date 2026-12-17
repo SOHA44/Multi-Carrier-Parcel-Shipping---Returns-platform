@@ -13,16 +13,21 @@ import java.util.List;
 
 public class PickupAuditDAO {
 
-    public record AuditEntry(int id, int pickupId, String action, String time, String performedBy) {}
+    public record AuditEntry(int id, int pickupId, int shipmentId, String action, String time, String performedBy) {}
 
-    public void add(int pickupId, String action, String performedBy) {
-        String sql = "INSERT INTO pickup_audit (pickup_id, action, action_time, performed_by) VALUES (?, ?, ?, ?)";
+    public void add(int pickupId, int shipmentId, String action, String performedBy) {
+        String sql = "INSERT INTO pickup_audit (pickup_id, shipment_id, action, action_time, performed_by) VALUES (?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, pickupId);
-            ps.setString(2, action);
-            ps.setString(3, LocalDateTime.now().toString());
-            ps.setString(4, performedBy);
+            if (pickupId > 0) {
+                ps.setInt(1, pickupId);
+            } else {
+                ps.setNull(1, java.sql.Types.INTEGER);
+            }
+            ps.setInt(2, shipmentId);
+            ps.setString(3, action);
+            ps.setString(4, LocalDateTime.now().toString());
+            ps.setString(5, performedBy);
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException(e);
@@ -37,7 +42,7 @@ public class PickupAuditDAO {
              Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
             while (rs.next()) {
-                list.add(new AuditEntry(rs.getInt("id"), rs.getInt("pickup_id"),
+                list.add(new AuditEntry(rs.getInt("id"), rs.getInt("pickup_id"), rs.getInt("shipment_id"),
                         rs.getString("action"), rs.getString("action_time"),
                         rs.getString("performed_by")));
             }
@@ -56,7 +61,7 @@ public class PickupAuditDAO {
             ps.setInt(1, pickupId);
             ResultSet rs = ps.executeQuery();
             while (rs.next()) {
-                list.add(new AuditEntry(rs.getInt("id"), rs.getInt("pickup_id"),
+                list.add(new AuditEntry(rs.getInt("id"), rs.getInt("pickup_id"), rs.getInt("shipment_id"),
                         rs.getString("action"), rs.getString("action_time"),
                         rs.getString("performed_by")));
             }

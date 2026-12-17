@@ -1,11 +1,9 @@
 package GUI;
 
-import Pickup.AssignPickupCommand;
 import Pickup.CancelPickupCommand;
 import Pickup.CompletePickupCommand;
 import Pickup.ConfirmPickupCommand;
 import Pickup.Dispatch;
-import Pickup.DispatchDAO;
 import Pickup.Pickup;
 import Pickup.PickupAuditDAO;
 import Pickup.PickupDAO;
@@ -69,8 +67,6 @@ public class PickupScreen {
     private final Label messageLabel = new Label();
 
     private Map<Integer, Dispatch> assignments = new HashMap<>();
-    private final ComboBox<DispatchDAO.StaffMember> staffBox = new ComboBox<>();
-    private final Label dispatchMessage = new Label();
 
     public void show(Stage stage) {
         show(stage, 0);
@@ -188,24 +184,19 @@ public class PickupScreen {
     private VBox buildDispatchTab() {
         boolean isAdmin = Session.get().getRole() == UserRole.ADMIN;
 
-        staffBox.setPromptText("Choose dispatcher");
-        staffBox.setPrefWidth(260);
         Button refreshBtn = new Button("Refresh");
         refreshBtn.setOnAction(e -> refresh());
-        dispatchMessage.setWrapText(true);
 
         HBox controls = new HBox(10);
         if (isAdmin) {
-            Button assignBtn = new Button("Assign selected pickup");
-            assignBtn.setOnAction(e -> assign());
-            controls.getChildren().addAll(new Label("Dispatcher"), staffBox, assignBtn);
+            controls.getChildren().add(new Label("(assign dispatchers from the All Shipments screen)"));
         } else {
             CheckBox mineOnly = new CheckBox("Only my pickups");
             mineOnly.selectedProperty().addListener((o, a, on) -> dispatchRows.setPredicate(p -> {
                 if (!on) {
                     return true;
                 }
-                Dispatch d = assignments.get(p.getId());
+                Dispatch d = assignments.get(p.getShipmentId());
                 return d != null && d.getStaffId() == Session.get().getId();
             }));
             controls.getChildren().addAll(mineOnly, new Label("(only an admin can assign pickups)"));
@@ -214,47 +205,17 @@ public class PickupScreen {
 
         dispatchTable.setPlaceholder(new Label("No pickups to dispatch"));
         dispatchTable.getColumns().add(col("ID", p -> String.valueOf(p.getId()), 50));
+        dispatchTable.getColumns().add(col("Shipment", p -> String.valueOf(p.getShipmentId()), 80));
         dispatchTable.getColumns().add(col("Address", Pickup::getPickupAddress, 240));
         dispatchTable.getColumns().add(col("Pickup time", p -> formatTime(p.getPickupTime().toString()), 160));
         dispatchTable.getColumns().add(col("Status", Pickup::getStatus, 100));
-        dispatchTable.getColumns().add(col("Assigned to", p -> assignments.containsKey(p.getId())
-                ? assignments.get(p.getId()).getStaffName() : "-", 160));
+        dispatchTable.getColumns().add(col("Assigned to", p -> assignments.containsKey(p.getShipmentId())
+                ? assignments.get(p.getShipmentId()).getStaffName() : "-", 160));
         VBox.setVgrow(dispatchTable, Priority.ALWAYS);
 
-        VBox box = new VBox(12, controls, dispatchMessage, dispatchTable);
+        VBox box = new VBox(12, controls, dispatchTable);
         box.setPadding(new Insets(12));
         return box;
-    }
-
-    private void assign() {
-        dispatchMessage.setText("");
-        Pickup selected = dispatchTable.getSelectionModel().getSelectedItem();
-        if (selected == null) {
-            showDispatchError("Select a pickup from the table first");
-            return;
-        }
-        DispatchDAO.StaffMember staff = staffBox.getValue();
-        if (staff == null) {
-            showDispatchError("Choose a staff member first");
-            return;
-        }
-        try {
-            invoker.executeCommand(new AssignPickupCommand(manager, selected.getId(), staff));
-            showDispatchOk("Pickup #" + selected.getId() + " assigned to " + staff.name());
-            refresh();
-        } catch (PickupValidationException ex) {
-            showDispatchError(ex.getMessage());
-        }
-    }
-
-    private void showDispatchError(String text) {
-        dispatchMessage.setStyle("-fx-text-fill: #c62828;");
-        dispatchMessage.setText(text);
-    }
-
-    private void showDispatchOk(String text) {
-        dispatchMessage.setStyle("-fx-text-fill: #2e7d32;");
-        dispatchMessage.setText(text);
     }
 
     // ################## audit tab ######################
@@ -263,7 +224,8 @@ public class PickupScreen {
         TableView<PickupAuditDAO.AuditEntry> auditTable = new TableView<>(auditRows);
         auditTable.setPlaceholder(new Label("No actions recorded yet"));
         auditTable.getColumns().add(auditCol("#", a -> String.valueOf(a.id()), 50));
-        auditTable.getColumns().add(auditCol("Pickup", a -> String.valueOf(a.pickupId()), 70));
+        auditTable.getColumns().add(auditCol("Pickup", a -> a.pickupId() == 0 ? "-" : String.valueOf(a.pickupId()), 70));
+        auditTable.getColumns().add(auditCol("Shipment", a -> String.valueOf(a.shipmentId()), 80));
         auditTable.getColumns().add(auditCol("Action", PickupAuditDAO.AuditEntry::action, 130));
         auditTable.getColumns().add(auditCol("Time", a -> formatTime(a.time()), 180));
         auditTable.getColumns().add(auditCol("Performed by", PickupAuditDAO.AuditEntry::performedBy, 220));
@@ -428,16 +390,6 @@ public class PickupScreen {
             }
         }
         auditRows.setAll(manager.getAuditHistory());
-
-        DispatchDAO.StaffMember chosen = staffBox.getValue();
-        staffBox.getItems().setAll(manager.getAssignableStaff());
-        if (staffBox.getItems().size() == 1) {
-            staffBox.setValue(staffBox.getItems().get(0));
-        }
-
-        if (chosen != null) {
-            staffBox.getItems().stream().filter(s -> s.id() == chosen.id()).findFirst().ifPresent(staffBox::setValue);
-        }
     }
 
     private void showError(String text) {

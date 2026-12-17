@@ -41,10 +41,10 @@ public class DispatchDAO {
 
 
     public void save(Dispatch d) {
-        String sql = "INSERT OR REPLACE INTO dispatches (pickup_id, staff_id, staff_name, assigned_time) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT OR REPLACE INTO dispatches (shipment_id, staff_id, staff_name, assigned_time) VALUES (?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, d.getPickupId());
+            ps.setInt(1, d.getShipmentId());
             ps.setInt(2, d.getStaffId());
             ps.setString(3, d.getStaffName());
             ps.setString(4, d.getAssignedTime().toString());
@@ -62,7 +62,7 @@ public class DispatchDAO {
              Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
             while (rs.next()) {
-                map.put(rs.getInt("pickup_id"), new Dispatch(rs.getInt("pickup_id"), rs.getInt("staff_id"),
+                map.put(rs.getInt("shipment_id"), new Dispatch(rs.getInt("shipment_id"), rs.getInt("staff_id"),
                         rs.getString("staff_name"), LocalDateTime.parse(rs.getString("assigned_time"))));
             }
         } catch (SQLException e) {
@@ -75,7 +75,7 @@ public class DispatchDAO {
     public int countActiveForStaffOnDay(int staffId, String date, int ignorePickupId) {
         String sql = """
                 SELECT COUNT(*) FROM dispatches d
-                JOIN pickups p ON p.id = d.pickup_id
+                JOIN pickups p ON p.shipment_id = d.shipment_id
                 WHERE d.staff_id = ?
                   AND substr(p.pickup_time, 1, 10) = ?
                   AND p.status IN ('SCHEDULED', 'CONFIRMED')

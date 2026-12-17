@@ -164,11 +164,14 @@ public class DatabaseConnection {
         String pickupAudit = """
                 CREATE TABLE IF NOT EXISTS pickup_audit (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    pickup_id INTEGER NOT NULL,
+                    pickup_id INTEGER,
+                    shipment_id INTEGER NOT NULL,
                     action TEXT NOT NULL,
                     action_time TEXT NOT NULL,
                     performed_by TEXT NOT NULL,
                     FOREIGN KEY (pickup_id) REFERENCES pickups(id)
+                        ON DELETE CASCADE,
+                    FOREIGN KEY (shipment_id) REFERENCES shipments(id)
                         ON DELETE CASCADE
                 )
                 """;
@@ -176,11 +179,11 @@ public class DatabaseConnection {
         String dispatches = """
                 CREATE TABLE IF NOT EXISTS dispatches (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    pickup_id INTEGER NOT NULL UNIQUE,
+                    shipment_id INTEGER NOT NULL UNIQUE,
                     staff_id INTEGER NOT NULL,
                     staff_name TEXT NOT NULL,
                     assigned_time TEXT NOT NULL,
-                    FOREIGN KEY (pickup_id) REFERENCES pickups(id)
+                    FOREIGN KEY (shipment_id) REFERENCES shipments(id)
                         ON DELETE CASCADE
                 )
                 """;
