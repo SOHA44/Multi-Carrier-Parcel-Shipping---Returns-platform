@@ -379,6 +379,8 @@ public List<shipment> getAllShipments_forspecific_marchent(int userId) {
          PreparedStatement statement =
                  connection.prepareStatement(sql)) {
 
+        statement.setInt(1, userId);
+
         try (ResultSet rs = statement.executeQuery()) {
 
             while (rs.next()) {
@@ -389,7 +391,6 @@ public List<shipment> getAllShipments_forspecific_marchent(int userId) {
     } catch (SQLException e) {
         e.printStackTrace();
     }
-
     return shipments;
 }
 

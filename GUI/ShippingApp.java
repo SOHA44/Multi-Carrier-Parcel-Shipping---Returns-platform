@@ -545,9 +545,11 @@ public class ShippingApp extends Application {
 
         Shipping_Strategy strategy =
                 strategies.get(typeBox.getValue());
+        Courier_Factory courierFactory = new Courier_Factory();
 
+        Courier courier = courierFactory.create_courier(courierBox.getValue());
         Shipping_Services service =
-                new basic_shipping(strategy, weight, distance);
+                new basic_shipping(strategy, weight, distance,courier);
 
 
         // Decorator Pattern
@@ -570,7 +572,6 @@ public class ShippingApp extends Application {
 
 
     //  UPDATE PRICE PREVIEW
-
 
     private void updatePreview() {
 
@@ -1644,7 +1645,9 @@ public class ShippingApp extends Application {
         insuranceBox.selectedProperty().addListener(
                 (o, oldValue, newValue) -> updatePreview()
         );
-
+        courierBox.valueProperty().addListener(
+                (o, oldValue, newValue) -> updatePreview()
+        );
 
         // =================================
         // HEADER
