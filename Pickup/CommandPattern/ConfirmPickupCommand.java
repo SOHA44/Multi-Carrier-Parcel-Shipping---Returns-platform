@@ -1,4 +1,4 @@
-package Pickup;
+package Pickup.CommandPattern;
 
 public class ConfirmPickupCommand implements PickupCommand {
     private PickupService receiver;

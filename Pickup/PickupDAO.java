@@ -44,7 +44,7 @@ public class PickupDAO {
             ps.setInt(3, pickup.getId());
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new RuntimeException(e);  
         }
     }
 

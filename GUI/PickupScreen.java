@@ -1,17 +1,17 @@
 package GUI;
 
-import Pickup.CancelPickupCommand;
-import Pickup.CompletePickupCommand;
-import Pickup.ConfirmPickupCommand;
+import Pickup.CommandPattern.CancelPickupCommand;
+import Pickup.CommandPattern.CompletePickupCommand;
+import Pickup.CommandPattern.ConfirmPickupCommand;
 import Pickup.Dispatch;
 import Pickup.Pickup;
 import Pickup.PickupAuditDAO;
 import Pickup.PickupDAO;
-import Pickup.PickupService;
-import Pickup.PickupManager;
+import Pickup.CommandPattern.PickupService;
+import Pickup.CommandPattern.PickupManager;
 import Pickup.PickupValidationException;
-import Pickup.ReschedulePickupCommand;
-import Pickup.SchedulePickupCommand;
+import Pickup.CommandPattern.ReschedulePickupCommand;
+import Pickup.CommandPattern.SchedulePickupCommand;
 
 import Users.Session;
 import Users.UserRole;

@@ -1,5 +1,6 @@
-package Pickup;
+package Pickup.CommandPattern;
 
+import Pickup.*;
 import Users.Session;
 import Users.User;
 import Users.UserRole;

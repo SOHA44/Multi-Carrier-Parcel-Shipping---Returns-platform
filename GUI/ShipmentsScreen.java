@@ -1,11 +1,11 @@
 package GUI;
 
-import Pickup.AssignShipmentCommand;
+import Pickup.CommandPattern.AssignShipmentCommand;
 import Pickup.Dispatch;
 import Pickup.DispatchDAO;
 import Pickup.Pickup;
-import Pickup.PickupManager;
-import Pickup.PickupService;
+import Pickup.CommandPattern.PickupManager;
+import Pickup.CommandPattern.PickupService;
 import Pickup.PickupValidationException;
 import Shipping.shipment;
 import Shipping.shipment_dao;

@@ -1,4 +1,6 @@
-package Pickup;
+package Pickup.CommandPattern;
+
+import Pickup.DispatchDAO;
 
 public class AssignShipmentCommand implements PickupCommand {
     private PickupService receiver;
