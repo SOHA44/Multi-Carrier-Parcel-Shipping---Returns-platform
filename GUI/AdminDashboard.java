@@ -32,7 +32,7 @@ public class AdminDashboard {
 
         createStaff.setOnAction(e -> new CreateStaffScreen().show(stage));
         users.setOnAction(e -> comingSoon("Manage Users"));
-        couriers.setOnAction(e -> comingSoon("Manage Couriers"));
+        couriers.setOnAction(e -> new Manage_Courier().show(stage));
         shipments.setOnAction(e -> new ShipmentsScreen().show(stage));
         pickups.setOnAction(e -> new PickupScreen().show(stage));
         reports.setOnAction(e -> new ReportsScreen(false).show(stage));

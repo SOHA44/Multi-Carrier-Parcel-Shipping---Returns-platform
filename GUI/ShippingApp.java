@@ -2,7 +2,6 @@ package GUI;
 
 import Addresses.Address;
 import Addresses.AddressDAO;
-import GUI.UIHelper;
 import Shipping.ConsolidatedShipment;
 import Shipping.Builder_pattern.shipment_builder_implementation;
 import Shipping.Builder_pattern.shipment_director;
