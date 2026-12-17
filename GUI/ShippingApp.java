@@ -58,6 +58,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import Shipping.prototype_pattern.shipment_prototype;
+import Shipping.prototype_pattern.concretePrototype;
 
 public class ShippingApp extends javafx.application.Application {
 
@@ -689,7 +691,10 @@ public class ShippingApp extends javafx.application.Application {
             return;
         }
 
-        shipment copy = original.copy();
+        shipment_prototype prototype =
+                new concretePrototype(original);
+
+        shipment copy= prototype.copy();
         copy.setId(0);
         copy.setTrackingNumber(null);
 
