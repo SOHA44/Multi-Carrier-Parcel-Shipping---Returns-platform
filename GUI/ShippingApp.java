@@ -96,7 +96,7 @@ public class ShippingApp extends javafx.application.Application {
     private Button clearBtn;
     private Button labelBtn;
     private Button duplicateBtn;
-    private Button consolidateBtn;
+
 
     private User currentUser;
 
@@ -114,7 +114,6 @@ public class ShippingApp extends javafx.application.Application {
 
     private void showShippingScreen(Stage stage) {
         currentUser = Session.get();
-
         strategies.clear();
         strategies.put("Economy", new Economy_Shipping());
         strategies.put("Standard", new Standard_Shipping());
@@ -159,13 +158,12 @@ public class ShippingApp extends javafx.application.Application {
 
         labelBtn = UIHelper.createButton("Generate Label");
         duplicateBtn = UIHelper.createSecondaryButton("Duplicate Shipment");
-        consolidateBtn = UIHelper.createSecondaryButton("Consolidate Parcels");
+
 
         labelBtn.setOnAction(e -> generateShippingLabel());
         duplicateBtn.setOnAction(e -> duplicateShipment());
-        consolidateBtn.setOnAction(e -> consolidateParcels());
 
-        HBox managementButtons = new HBox(10, labelBtn, duplicateBtn, consolidateBtn);
+        HBox managementButtons = new HBox(10, labelBtn, duplicateBtn);
         managementButtons.setAlignment(Pos.CENTER_LEFT);
 
         VBox management = new VBox(10,
@@ -223,8 +221,7 @@ public class ShippingApp extends javafx.application.Application {
         }
     }
 
-    // ==================== FORM UI ====================
-
+// ui methods
     private VBox buildForm() {
         Label title = UIHelper.createTitle("Create Shipment");
 
@@ -444,7 +441,7 @@ public class ShippingApp extends javafx.application.Application {
         return column;
     }
 
-    // ==================== CREATE + SAVE SHIPMENT ====================
+    // CREATE + SAVE SHIPMENT
 
     private void reviewShipment() {
         errorLabel.setText("");
@@ -674,7 +671,7 @@ public class ShippingApp extends javafx.application.Application {
         labelStage.show();
     }
 
-    // ==================== PROTOTYPE: DUPLICATE SHIPMENT ====================
+    //  PROTOTYPE: DUPLICATE SHIPMENT
 
     private void duplicateShipment() {
         Row selected = shipmentTable.getSelectionModel().getSelectedItem();
@@ -735,70 +732,9 @@ public class ShippingApp extends javafx.application.Application {
                 "Shipment details were copied into the form. Review them and click Create Shipment to save the new shipment.");
     }
 
-    // ==================== CONSOLIDATE SHIPMENTS ====================
 
-    private void consolidateParcels() {
-        List<Row> selectedRows = new ArrayList<>(shipmentTable.getSelectionModel().getSelectedItems());
-        if (selectedRows.size() < 2) {
-            showAlert(Alert.AlertType.WARNING, "Select Parcels", "Select at least two shipments to consolidate.");
-            return;
-        }
 
-        List<shipment> selectedParcels = new ArrayList<>();
-        for (Row row : selectedRows) {
-            shipment item = findShipment(row.id());
-            if (item == null) {
-                showAlert(Alert.AlertType.ERROR, "Shipment Not Found",
-                        "One of the selected shipments could not be found.");
-                return;
-            }
-            selectedParcels.add(item);
-        }
-
-        shipment first = selectedParcels.get(0);
-        String sender = first.getSenderName();
-        String receiver = first.getRecieverName();
-        String address = first.getDeliveryAddress();
-        String courier = courierName(first);
-
-        for (shipment item : selectedParcels) {
-            if (!same(sender, item.getSenderName()) ||
-                    !same(receiver, item.getRecieverName()) ||
-                    !same(address, item.getDeliveryAddress()) ||
-                    !same(courier, courierName(item))) {
-                showAlert(Alert.AlertType.WARNING, "Cannot Consolidate",
-                        "Selected shipments must have the same sender, receiver, delivery address, and courier.");
-                return;
-            }
-        }
-
-        int consolidatedId = consolidatedShipments.size() + 1;
-        ConsolidatedShipment consolidated = new ConsolidatedShipment(consolidatedId, selectedParcels);
-        consolidatedShipments.add(consolidated);
-
-        StringBuilder summary = new StringBuilder();
-        summary.append("Consolidated Shipment: CONS-").append(consolidated.getId()).append("\n")
-                .append("Sender: ").append(sender).append("\n")
-                .append("Receiver: ").append(receiver).append("\n")
-                .append("Delivery address: ").append(address).append("\n")
-                .append("Courier: ").append(courier).append("\n\n")
-                .append("Parcels:\n");
-
-        for (shipment item : selectedParcels) {
-            summary.append("- ID: ").append(item.getId())
-                    .append(" | ").append(item.getDescription())
-                    .append(" | Weight: ").append(item.getWeight())
-                    .append(" kg\n");
-        }
-
-        summary.append("\nTotal parcels: ").append(consolidated.getParcelCount())
-                .append("\nTotal weight: ").append(consolidated.getTotalWeight()).append(" kg");
-
-        showAlert(Alert.AlertType.INFORMATION, "Parcels Consolidated", summary.toString());
-        shipmentTable.getSelectionModel().clearSelection();
-    }
-
-    // ==================== CLEAR + HELPERS ====================
+    // CLEAR + HELPERS =
 
     private void clearForm() {
         senderField.clear();
