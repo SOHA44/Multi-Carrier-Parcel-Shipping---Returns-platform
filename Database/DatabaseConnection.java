@@ -16,13 +16,12 @@ public class DatabaseConnection {
 
     private static final Logger LOGGER =
             Logger.getLogger(DatabaseConnection.class.getName());
-
+    // singleton pattern
     private static DatabaseConnection instance;
 
     private DatabaseConnection() {
     }
 
-    // Singleton Pattern
     public static synchronized DatabaseConnection getInstance() {
 
         if (instance == null) {

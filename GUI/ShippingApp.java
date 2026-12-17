@@ -1,36 +1,32 @@
 package GUI;
 
-import Shipping.Couriers_Factory.Courier;
-import Shipping.Couriers_Factory.Courier_Factory;
-
-import Shipping.Strategy_pattern.Economy_Shipping;
-import Shipping.Strategy_pattern.Express_Shipping;
-import Shipping.Decorator_pattern.Fragile_Service;
-import Shipping.Decorator_pattern.Insurance_Service;
-import Shipping.Strategy_pattern.Shipping_Context;
-import Shipping.Decorator_pattern.Shipping_Services;
-import Shipping.Strategy_pattern.Shipping_Strategy;
-import Shipping.Strategy_pattern.Standard_Shipping;
-import Shipping.Decorator_pattern.basic_shipping;
-import Shipping.shipment;
-import Shipping.Builder_pattern.shipment_builder_implementation;
-import Shipping.Builder_pattern.shipment_director;
-import Shipping.shipment_dao;
-import Shipping.ConsolidatedShipment;
-
-import Users.Session;
-import Users.User;
 import Addresses.Address;
 import Addresses.AddressDAO;
-import javafx.util.StringConverter;
-
-import javafx.application.Application;
+import GUI.UIHelper;
+import Shipping.ConsolidatedShipment;
+import Shipping.Builder_pattern.shipment_builder_implementation;
+import Shipping.Builder_pattern.shipment_director;
+import Shipping.Couriers_Factory.Courier;
+import Shipping.Couriers_Factory.Courier_Factory;
+import Shipping.Decorator_pattern.Fragile_Service;
+import Shipping.Decorator_pattern.Insurance_Service;
+import Shipping.Decorator_pattern.Shipping_Services;
+import Shipping.Decorator_pattern.basic_shipping;
+import Shipping.Strategy_pattern.Economy_Shipping;
+import Shipping.Strategy_pattern.Express_Shipping;
+import Shipping.Strategy_pattern.Shipping_Context;
+import Shipping.Strategy_pattern.Shipping_Strategy;
+import Shipping.Strategy_pattern.Standard_Shipping;
+import Shipping.shipment;
+import Shipping.shipment_dao;
+import Users.Session;
+import Users.User;
+import Users.UserRole;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -45,7 +41,6 @@ import javafx.scene.control.Separator;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -53,1861 +48,816 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Objects;
 import java.util.function.Function;
 
+public class ShippingApp extends javafx.application.Application {
 
-public class ShippingApp extends Application {
-
-    private void loadSenderAddresses() {
-        if (currentUser == null) return;
-
-        List<Address> addresses = addressDAO.getAddressesByUserId(currentUser.getId());
-
-        senderAddressBox.getItems().setAll(addresses);
-
-        if (!addresses.isEmpty()) {
-            senderAddressBox.setValue(addresses.get(0));
-        }
-    }
-    private void setupSenderAddressBox() {
-
-        senderAddressBox.setMaxWidth(Double.MAX_VALUE);
-
-        senderAddressBox.setConverter(new StringConverter<>() {
-
-            @Override
-            public String toString(Address address) {
-                if (address == null) {
-                    return "";
-                }
-
-                return address.getLabel() + " — " + address.getFullAddress();
-            }
-
-            @Override
-            public Address fromString(String string) {
-                return null;
-            }
-        });
-    }
     private static final String CURRENCY = "EGP";
-
-    private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final shipment_dao shipmentDao = new shipment_dao();
-
-
-    private final Map<String, Shipping_Strategy> strategies =
-            new LinkedHashMap<>();
-
-
-    private final ObservableList<Row> rows =
-            FXCollections.observableArrayList();
-
-    private final ObservableList<shipment> shipments =
-            FXCollections.observableArrayList();
-
-    private final ObservableList<ConsolidatedShipment> consolidatedShipments =
-            FXCollections.observableArrayList();
-
-
-
-    private TableView<Row> shipmentTable;
-
-    // form fields
-
-    private final TextField senderField = new TextField();
-    private final TextField receiverField = new TextField();
-    private final TextField customerEmailField = new TextField();
-
-    private final ComboBox<Address> senderAddressBox = new ComboBox<>();
     private final AddressDAO addressDAO = new AddressDAO();
 
-    private final TextField descField = new TextField();
+    private final Map<String, Shipping_Strategy> strategies = new LinkedHashMap<>();
+    private final ObservableList<Row> rows = FXCollections.observableArrayList();
+    private final ObservableList<shipment> shipments = FXCollections.observableArrayList();
+    private final ObservableList<ConsolidatedShipment> consolidatedShipments = FXCollections.observableArrayList();
 
-    private final TextField weightField = new TextField();
-    private final TextField distanceField = new TextField();
+    private final TableView<Row> shipmentTable = new TableView<>();
 
+    private TextField senderField;
+    private TextField receiverField;
+    private TextField customerEmailField;
+    private ComboBox<Address> senderAddressBox;
+    private TextField descField;
+    private TextField weightField;
+    private TextField distanceField;
+    private ComboBox<String> typeBox;
+    private ComboBox<String> courierBox;
+    private CheckBox fragileCheck;
+    private CheckBox insuranceCheck;
 
+    private Label serviceLabel;
+    private Label daysLabel;
+    private Label priceLabel;
+    private Label errorLabel;
 
-    private final ComboBox<String> typeBox = new ComboBox<>();
-    private final ComboBox<String> courierBox = new ComboBox<>();
-
-
-
-    private final CheckBox fragileBox =
-            new CheckBox("Fragile handling (+15)");
-
-    private final CheckBox insuranceBox =
-            new CheckBox("Insurance (+20)");
-
-
-
-    private final Label serviceLabel = new Label("-");
-    private final Label daysLabel = new Label("-");
-    private final Label priceLabel = new Label("-");
-
-    private final Label errorLabel = new Label();
-
-
-
-    private final Button createBtn = new Button("Create Shipment");
-    private final Button clearBtn = new Button("Clear");
-
-    private final Button labelBtn = new Button("Generate Label");
-    private final Button duplicateBtn = new Button("Duplicate");
-    private final Button consolidateBtn = new Button("Consolidate");
-
-
+    private Button createBtn;
+    private Button clearBtn;
+    private Button labelBtn;
+    private Button duplicateBtn;
+    private Button consolidateBtn;
 
     private User currentUser;
 
+    private record Row(int id, String sender, String receiver, String courier,
+                       String service, String cost, String days, String deliveryDate) {
+    }
 
-
-    private record Row(
-            int id,
-            String sender,
-            String receiver,
-            String courier,
-            String service,
-            String cost,
-            String days,
-            String deliveryDate
-    ) {}
-
-    private record Quote(
-            Shipping_Services services,
-            int days
-    ) {}
-
+    private record Quote(Shipping_Services services, int days, Courier courier) {
+    }
 
     @Override
     public void start(Stage stage) {
         showShippingScreen(stage);
     }
 
+    private void showShippingScreen(Stage stage) {
+        currentUser = Session.get();
 
-    private VBox buildForm() {
+        strategies.clear();
+        strategies.put("Economy", new Economy_Shipping());
+        strategies.put("Standard", new Standard_Shipping());
+        strategies.put("Express", new Express_Shipping());
 
-        Label title = new Label("Create New Shipment");
+        VBox form = buildForm();
+        VBox preview = buildPreview();
+        buildTable();
 
-        title.setStyle(
-                "-fx-font-size: 20px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #172D50;"
+        setupSenderAddressBox();
+        loadSenderAddresses();
+        addPreviewListeners();
+
+        Label pageTitle = new Label("Multi-Carrier Parcel Shipping");
+        pageTitle.setStyle("-fx-font-size: 25px; -fx-font-weight: bold; -fx-text-fill: #263B55;");
+
+        Label subtitle = new Label("Create, manage and track your shipments in one place");
+        subtitle.setStyle("-fx-font-size: 13px; -fx-text-fill: #667085;");
+
+        VBox titleBox = new VBox(5, pageTitle, subtitle);
+        titleBox.setPadding(new Insets(5, 0, 12, 0));
+
+        Button backButton = UIHelper.createSecondaryButton("Back");
+        backButton.setOnAction(e -> goBack(stage));
+
+        StackPane header = new StackPane(titleBox, backButton);
+        StackPane.setAlignment(titleBox, Pos.CENTER_LEFT);
+        StackPane.setAlignment(backButton, Pos.TOP_RIGHT);
+        StackPane.setMargin(backButton, new Insets(3, 0, 0, 0));
+
+        HBox topSections = new HBox(16, form, preview);
+        HBox.setHgrow(form, Priority.ALWAYS);
+        form.setMaxWidth(Double.MAX_VALUE);
+        preview.setPrefWidth(270);
+        preview.setMinWidth(245);
+
+        Label managementTitle = UIHelper.createTitle("Shipment Management");
+        Label managementSubtitle = UIHelper.createLabel(
+                "Select a shipment to generate its label, duplicate it, or consolidate parcels."
         );
+        managementSubtitle.setWrapText(true);
 
-        Label subtitle = new Label(
-                "Enter sender, receiver and parcel information"
-        );
-
-        subtitle.setStyle(
-                "-fx-font-size: 12px;" +
-                        "-fx-text-fill: #718096;"
-        );
-
-        Label senderSection = new Label("SENDER & RECEIVER DETAILS");
-
-        senderSection.setStyle(
-                "-fx-font-size: 11px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #3973B9;"
-        );
-
-        Label parcelSection = new Label("PARCEL DETAILS");
-
-        parcelSection.setStyle(
-                "-fx-font-size: 11px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #3973B9;"
-        );
-
-
-        // GridPane layout
-
-        GridPane grid = new GridPane();
-
-        grid.setHgap(14);
-        grid.setVgap(13);
-
-        ColumnConstraints labels = new ColumnConstraints();
-        labels.setMinWidth(125);
-
-        ColumnConstraints fields = new ColumnConstraints();
-        fields.setHgrow(Priority.ALWAYS);
-
-        grid.getColumnConstraints().addAll(labels, fields);
-
-
-        int row = 0;
-
-        // Sender and receiver
-
-        grid.add(senderSection, 0, row++, 2, 1);
-
-        grid.addRow(
-                row++,
-                new Label("Sender name"),
-                senderField
-        );
-
-        grid.addRow(row++, new Label("Sender address"), senderAddressBox);
-
-        grid.addRow(
-                row++,
-                new Label("Receiver name"),
-                receiverField
-        );
-
-        grid.addRow(
-                row++,
-                new Label("Receiver Email"),
-                customerEmailField
-        );
-
-
-
-        grid.add(new Separator(), 0, row++, 2, 1);
-
-
-        // Parcel details
-
-        grid.add(parcelSection, 0, row++, 2, 1);
-
-        grid.addRow(
-                row++,
-                new Label("Description"),
-                descField
-        );
-
-        grid.addRow(
-                row++,
-                new Label("Weight (kg)"),
-                weightField
-        );
-
-        grid.addRow(
-                row++,
-                new Label("Distance (km)"),
-                distanceField
-        );
-
-        grid.addRow(
-                row++,
-                new Label("Shipping type"),
-                typeBox
-        );
-
-        grid.addRow(
-                row++,
-                new Label("Courier"),
-                courierBox
-        );
-
-
-        // Additional services
-
-        fragileBox.setStyle("-fx-text-fill: #34445C;");
-        insuranceBox.setStyle("-fx-text-fill: #34445C;");
-
-        VBox options = new VBox(
-                10,
-                fragileBox,
-                insuranceBox
-        );
-
-        grid.add(options, 1, row++);
-
-
-        // Style form controls
-
-        Control[] controls = {
-                senderField,
-                senderAddressBox,
-                receiverField,
-                customerEmailField,
-                descField,
-                weightField,
-                distanceField,
-                typeBox,
-                courierBox
-        };
-
-        for (Control control : controls) {
-            styleInput(control);
-        }
-
-
-        // Error message
-
-        errorLabel.setStyle(
-                "-fx-text-fill: #D32F2F;" +
-                        "-fx-font-size: 12px;"
-        );
-
-        errorLabel.setWrapText(true);
-
-
-        // Create button
-
-        createBtn.setDefaultButton(true);
-        createBtn.setOnAction(e -> reviewShipment());
-
-        createBtn.setStyle(
-                "-fx-background-color: #2463B5;" +
-                        "-fx-text-fill: white;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-background-radius: 7;" +
-                        "-fx-padding: 10 18;"
-        );
-
-
-        // Clear button
-
-        clearBtn.setOnAction(e -> clearForm());
-
-        clearBtn.setStyle(
-                "-fx-background-color: #E9EEF5;" +
-                        "-fx-text-fill: #34445C;" +
-                        "-fx-background-radius: 7;" +
-                        "-fx-padding: 10 18;"
-        );
-
-
-        // Other buttons
+        labelBtn = UIHelper.createButton("Generate Label");
+        duplicateBtn = UIHelper.createSecondaryButton("Duplicate Shipment");
+        consolidateBtn = UIHelper.createSecondaryButton("Consolidate Parcels");
 
         labelBtn.setOnAction(e -> generateShippingLabel());
         duplicateBtn.setOnAction(e -> duplicateShipment());
         consolidateBtn.setOnAction(e -> consolidateParcels());
 
+        HBox managementButtons = new HBox(10, labelBtn, duplicateBtn, consolidateBtn);
+        managementButtons.setAlignment(Pos.CENTER_LEFT);
 
-        // Form buttons
-
-        HBox buttons = new HBox(
-                10,
-                createBtn,
-                clearBtn
+        VBox management = new VBox(10,
+                managementTitle,
+                managementSubtitle,
+                managementButtons,
+                shipmentTable
         );
+        VBox.setVgrow(shipmentTable, Priority.ALWAYS);
 
+        VBox content = new VBox(20, header, topSections, management);
+        content.setPadding(new Insets(20));
 
-        // Main form container
+        ScrollPane scrollPane = new ScrollPane(content);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setStyle("-fx-background: #F4F7FC; -fx-background-color: #F4F7FC;");
 
-        VBox box = new VBox(
-                15,
-                title,
-                subtitle,
-                new Separator(),
-                grid,
-                errorLabel,
-                new Separator(),
-                buttons
-        );
+        BorderPane root = new BorderPane(scrollPane);
+        root.setStyle("-fx-background-color: #F4F7FC;");
 
-        box.setPadding(new Insets(22));
-
-        box.setStyle(
-                "-fx-background-color: white;" +
-                        "-fx-background-radius: 12;" +
-                        "-fx-border-color: #E1E8F0;" +
-                        "-fx-border-radius: 12;"
-        );
-
-        return box;
-    }
-
-
-    private void styleInput(Control control) {
-
-        control.setStyle(
-                "-fx-background-color: #F7F9FC;" +
-                        "-fx-border-color: #DCE4EF;" +
-                        "-fx-border-radius: 7;" +
-                        "-fx-background-radius: 7;" +
-                        "-fx-padding: 9;" +
-                        "-fx-font-size: 13px;"
-        );
-    }
-
-
-    private VBox buildPreview() {
-
-        Label head = new Label("Price Summary");
-
-        head.setStyle(
-                "-fx-font-size: 19px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #172D50;"
-        );
-
-
-        Label description = new Label("Your shipment estimate");
-
-        description.setStyle(
-                "-fx-text-fill: #718096;" +
-                        "-fx-font-size: 12px;"
-        );
-
-
-        Label serviceTitle = new Label("SELECTED SERVICE");
-
-        serviceTitle.setStyle(
-                "-fx-text-fill: #718096;" +
-                        "-fx-font-size: 10px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-        serviceLabel.setWrapText(true);
-
-        serviceLabel.setStyle(
-                "-fx-font-size: 14px;" +
-                        "-fx-text-fill: #26364D;" +
-                        "-fx-font-weight: bold;"
-        );
-
-
-        Label deliveryTitle = new Label("ESTIMATED DELIVERY");
-
-        deliveryTitle.setStyle(
-                "-fx-text-fill: #718096;" +
-                        "-fx-font-size: 10px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-        daysLabel.setStyle(
-                "-fx-font-size: 15px;" +
-                        "-fx-text-fill: #26364D;"
-        );
-
-
-        Label costTitle = new Label("TOTAL COST");
-
-        costTitle.setStyle(
-                "-fx-text-fill: #718096;" +
-                        "-fx-font-size: 10px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-        priceLabel.setStyle(
-                "-fx-font-size: 27px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #2463B5;"
-        );
-
-
-        VBox box = new VBox(
-                15,
-                head,
-                description,
-                new Separator(),
-                serviceTitle,
-                serviceLabel,
-                new Separator(),
-                deliveryTitle,
-                daysLabel,
-                new Separator(),
-                costTitle,
-                priceLabel
-        );
-
-        box.setPadding(new Insets(22));
-        box.setPrefWidth(280);
-        box.setMinWidth(250);
-        box.setAlignment(Pos.TOP_LEFT);
-
-        box.setStyle(
-                "-fx-background-color: #EAF1FC;" +
-                        "-fx-background-radius: 12;" +
-                        "-fx-border-color: #D5E2F3;" +
-                        "-fx-border-radius: 12;"
-        );
-
-        return box;
-    }
-
-
-
-    //  STRATEGY + DECORATOR PATTERNS
-
-    private Quote quote(double weight, double distance) {
-
-        Shipping_Strategy strategy =
-                strategies.get(typeBox.getValue());
-        Courier_Factory courierFactory = new Courier_Factory();
-
-        Courier courier = courierFactory.create_courier(courierBox.getValue());
-        Shipping_Services service =
-                new basic_shipping(strategy, weight, distance,courier);
-
-
-        // Decorator Pattern
-
-        if (fragileBox.isSelected()) {
-            service = new Fragile_Service(service);
+        if (currentUser != null) {
+            senderField.setText(currentUser.getFullName());
         }
 
-        if (insuranceBox.isSelected()) {
+        String userName = currentUser == null ? "" : " - " + currentUser.getFullName();
+        stage.setTitle("Parcel Shipping" + userName);
+        stage.setMinWidth(950);
+        stage.setMinHeight(700);
+        stage.setScene(new Scene(root, 1100, 800));
+
+        loadShipments();
+        updatePreview();
+        stage.show();
+    }
+
+    private void goBack(Stage stage) {
+        User user = Session.get();
+        if (user == null) {
+            showAlert(Alert.AlertType.WARNING, "Session", "No logged-in user was found.");
+            return;
+        }
+
+        UserRole role = user.getRole();
+        if (role == null) {
+            showAlert(Alert.AlertType.WARNING, "Navigation", "Your account role is not available.");
+            return;
+        }
+
+        switch (role) {
+            case CUSTOMER -> new CustomerDashboard().show(stage);
+            case DISPATCH_STAFF -> new DispatchDashboard().show(stage);
+            case MERCHANT -> new MerchantDashboard().show(stage);
+            case ADMIN -> new AdminDashboard().show(stage);
+        }
+    }
+
+    // ==================== FORM UI ====================
+
+    private VBox buildForm() {
+        Label title = UIHelper.createTitle("Create Shipment");
+
+        senderField = UIHelper.createTextField("Sender name");
+        receiverField = UIHelper.createTextField("Receiver name");
+        customerEmailField = UIHelper.createTextField("Customer email");
+        senderAddressBox = UIHelper.createComboBox();
+        descField = UIHelper.createTextField("Parcel description");
+        weightField = UIHelper.createTextField("Weight in kg");
+        distanceField = UIHelper.createTextField("Distance in km");
+
+        typeBox = UIHelper.createComboBox();
+        typeBox.getItems().setAll(strategies.keySet());
+        typeBox.setValue("Standard");
+
+        courierBox = UIHelper.createComboBox();
+        courierBox.getItems().addAll("DHL", "Aramex", "Bosta", "FedEx");
+        courierBox.setValue("DHL");
+
+        fragileCheck = UIHelper.createCheckBox("Fragile parcel");
+        insuranceCheck = UIHelper.createCheckBox("Add insurance");
+
+        createBtn = UIHelper.createButton("Create Shipment");
+        clearBtn = UIHelper.createSecondaryButton("Clear");
+        createBtn.setOnAction(e -> reviewShipment());
+        clearBtn.setOnAction(e -> clearForm());
+
+        GridPane grid = new GridPane();
+        grid.setHgap(14);
+        grid.setVgap(11);
+
+        ColumnConstraints labelColumn = new ColumnConstraints();
+        labelColumn.setPercentWidth(34);
+        ColumnConstraints inputColumn = new ColumnConstraints();
+        inputColumn.setPercentWidth(66);
+        inputColumn.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().addAll(labelColumn, inputColumn);
+
+        addFormRow(grid, "Sender", senderField, 0);
+        addFormRow(grid, "Receiver", receiverField, 1);
+        addFormRow(grid, "Sender address", senderAddressBox, 2);
+        addFormRow(grid, "Customer email", customerEmailField, 3);
+        addFormRow(grid, "Parcel description", descField, 4);
+        addFormRow(grid, "Weight (kg)", weightField, 5);
+        addFormRow(grid, "Distance (km)", distanceField, 6);
+        addFormRow(grid, "Shipping type", typeBox, 7);
+        addFormRow(grid, "Courier", courierBox, 8);
+
+        HBox services = UIHelper.createHBox(18);
+        services.getChildren().addAll(fragileCheck, insuranceCheck);
+
+        HBox buttons = UIHelper.createHBox(10);
+        buttons.getChildren().addAll(createBtn, clearBtn);
+
+        errorLabel = UIHelper.createLabel("");
+        errorLabel.setStyle("-fx-text-fill: #C0392B; -fx-font-size: 12px;");
+        errorLabel.setWrapText(true);
+
+        VBox form = UIHelper.createVBox(14);
+        form.getChildren().addAll(title, grid, services, errorLabel, buttons);
+        UIHelper.styleCard(form);
+        return form;
+    }
+
+    private void addFormRow(GridPane grid, String label, Control control, int row) {
+        grid.add(UIHelper.createLabel(label), 0, row);
+        grid.add(control, 1, row);
+        control.setMaxWidth(Double.MAX_VALUE);
+    }
+
+    private VBox buildPreview() {
+        Label title = UIHelper.createTitle("Shipment Preview");
+        serviceLabel = UIHelper.createLabel("-");
+        daysLabel = UIHelper.createLabel("-");
+        priceLabel = UIHelper.createTitle("-");
+
+        VBox preview = UIHelper.createVBox(13);
+        preview.getChildren().addAll(
+                title,
+                UIHelper.createLabel("Shipping service"),
+                serviceLabel,
+                new Separator(),
+                UIHelper.createLabel("Estimated delivery"),
+                daysLabel,
+                new Separator(),
+                UIHelper.createLabel("Total price"),
+                priceLabel
+        );
+        UIHelper.styleCard(preview);
+        return preview;
+    }
+
+    private void addPreviewListeners() {
+        weightField.textProperty().addListener((obs, oldValue, newValue) -> updatePreview());
+        distanceField.textProperty().addListener((obs, oldValue, newValue) -> updatePreview());
+        typeBox.valueProperty().addListener((obs, oldValue, newValue) -> updatePreview());
+        courierBox.valueProperty().addListener((obs, oldValue, newValue) -> updatePreview());
+        fragileCheck.selectedProperty().addListener((obs, oldValue, newValue) -> updatePreview());
+        insuranceCheck.selectedProperty().addListener((obs, oldValue, newValue) -> updatePreview());
+    }
+
+    private void setupSenderAddressBox() {
+        senderAddressBox.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Address address) {
+                if (address == null) return "";
+                return address.getLabel() + " — " + address.getFullAddress();
+            }
+
+            @Override
+            public Address fromString(String text) {
+                return null;
+            }
+        });
+    }
+
+    private void loadSenderAddresses() {
+        if (currentUser == null) return;
+
+        List<Address> addresses = addressDAO.getAddressesByUserId(currentUser.getId());
+        if (addresses == null) {
+            addresses = new ArrayList<>();
+        }
+
+        senderAddressBox.setItems(FXCollections.observableArrayList(addresses));
+        if (!addresses.isEmpty()) {
+            senderAddressBox.getSelectionModel().selectFirst();
+        }
+    }
+
+    // ==================== SHIPPING STRATEGY + DECORATOR ====================
+
+    private Quote quote(double weight, double distance) {
+        Shipping_Strategy strategy = strategies.get(typeBox.getValue());
+        if (strategy == null) {
+            throw new IllegalArgumentException("Please select a valid shipping type.");
+        }
+
+        Courier courier = new Courier_Factory().create_courier(courierBox.getValue());
+        if (courier == null) {
+            throw new IllegalArgumentException("Please select a valid courier.");
+        }
+
+        Shipping_Services service = new basic_shipping(strategy, weight, distance, courier);
+        if (fragileCheck.isSelected()) {
+            service = new Fragile_Service(service);
+        }
+        if (insuranceCheck.isSelected()) {
             service = new Insurance_Service(service);
         }
 
-
-        int days = new Shipping_Context(strategy)
-                .get_delivery_days();
-
-        return new Quote(service, days);
+        int days = new Shipping_Context(strategy).get_delivery_days();
+        return new Quote(service, days, courier);
     }
-
-
-
-    //  UPDATE PRICE PREVIEW
 
     private void updatePreview() {
+        if (serviceLabel == null || daysLabel == null || priceLabel == null) return;
 
         try {
+            if (weightField.getText().isBlank() || distanceField.getText().isBlank()) {
+                resetPreview();
+                return;
+            }
 
             double weight = parse(weightField);
             double distance = parse(distanceField);
-
             if (weight <= 0 || distance <= 0) {
-                throw new NumberFormatException();
-            }
-
-            Quote quote = quote(weight, distance);
-
-            serviceLabel.setText(
-                    quote.services().get_description()
-            );
-
-            daysLabel.setText(
-                    quote.days() +
-                            (quote.days() == 1 ? " day" : " days")
-            );
-
-            priceLabel.setText(
-                    money(quote.services().get_cost())
-            );
-
-        } catch (NumberFormatException ex) {
-
-            serviceLabel.setText("-");
-            daysLabel.setText("-");
-            priceLabel.setText("-");
-        }
-    }
-    //  BUILD SHIPMENT TABLE
-
-    private TableView<Row> buildTable() {
-
-        shipmentTable = new TableView<>(rows);
-
-        shipmentTable.getSelectionModel()
-                .setSelectionMode(SelectionMode.MULTIPLE);
-
-        shipmentTable.setColumnResizePolicy(
-                TableView.CONSTRAINED_RESIZE_POLICY
-        );
-
-        shipmentTable.setPrefHeight(250);
-        shipmentTable.setMinHeight(200);
-
-        shipmentTable.setPlaceholder(
-                new Label("No shipments created yet")
-        );
-
-
-        shipmentTable.getColumns().add(
-                col("ID", r -> String.valueOf(r.id()), 60)
-        );
-
-        shipmentTable.getColumns().add(
-                col("Sender", Row::sender, 120)
-        );
-
-        shipmentTable.getColumns().add(
-                col("Receiver", Row::receiver, 120)
-        );
-
-        shipmentTable.getColumns().add(
-                col("Courier", Row::courier, 100)
-        );
-
-        shipmentTable.getColumns().add(
-                col("Service", Row::service, 200)
-        );
-
-        shipmentTable.getColumns().add(
-                col("Days", Row::days, 80)
-        );
-
-        shipmentTable.getColumns().add(
-                col("Delivery Date", Row::deliveryDate, 120)
-        );
-
-        shipmentTable.getColumns().add(
-                col("Cost", Row::cost, 110)
-        );
-
-
-        shipmentTable.setStyle(
-                "-fx-background-color: white;" +
-                        "-fx-background-radius: 10;" +
-                        "-fx-border-color: #E1E8F0;" +
-                        "-fx-border-radius: 10;"
-        );
-
-        return shipmentTable;
-    }
-
-
-    private TableColumn<Row, String> col(
-            String title,
-            Function<Row, String> getter,
-            double width
-    ) {
-
-        TableColumn<Row, String> column =
-                new TableColumn<>(title);
-
-        column.setCellValueFactory(
-                data -> new SimpleStringProperty(
-                        getter.apply(data.getValue())
-                )
-        );
-
-        column.setPrefWidth(width);
-
-        return column;
-    }
-
-
-
-    //  REVIEW SHIPMENT
-
-    private void reviewShipment() {
-
-        errorLabel.setText("");
-
-        try {
-
-            // Validate weight and distance
-
-            double weight = parse(weightField);
-            double distance = parse(distanceField);
-
-            if (weight <= 0 || distance <= 0) {
-
-                errorLabel.setText(
-                        "Weight and distance must be greater than zero."
-                );
-
+                resetPreview();
                 return;
             }
 
-
-            // Validate receiver email
-
-            String customerEmail =
-                    customerEmailField.getText().trim();
-
-            if (customerEmail.isEmpty()) {
-
-                errorLabel.setText(
-                        "Please enter the customer's email."
-                );
-
-                return;
-            }
-
-
-            // Retrieve customer ID using email
-
-            int customerId =
-                    shipmentDao.getCustomerIdByEmail(customerEmail);
-
-            if (customerId == -1) {
-
-                errorLabel.setText(
-                        "No customer found with this email."
-                );
-
-                return;
-            }
-
-
-            // Builder Pattern
-
-            shipment_director director =
-                    new shipment_director();
-
-            director.setshipment(
-                    new shipment_builder_implementation()
-            );
-
-            Address selectedAddress = senderAddressBox.getValue();
-
-            if (selectedAddress == null) {
-                errorLabel.setText("Please select a sender address.");
-                return;
-            }
-
-            director.construct_shipment(
-                    senderField.getText(),
-                    receiverField.getText(),
-                    selectedAddress.getFullAddress(),
-                    weight,
-                    distance,
-                    descField.getText()
-            );
-
-
-            shipment s = director.getshipment();
-
-
-            // Assign customer information
-
-            s.setcustmoer_id(customerId);
-            s.setcustomer_email(customerEmail);
-
-
-            // Calculate price and delivery days
-
-            Quote quote = quote(weight, distance);
-
-            int days = quote.days();
-
-            LocalDate deliveryDate =
-                    LocalDate.now().plusDays(days);
-
-
-            // Factory Pattern
-
-            Courier courier = new Courier_Factory()
-                    .create_courier(courierBox.getValue());
-
-            if (courier == null) {
-
-                errorLabel.setText(
-                        "Please select a valid courier."
-                );
-
-                return;
-            }
-
-
-            // Set shipment information
-
-            s.setDeliveryDays(days);
-            s.setDeliveryDate(deliveryDate);
-            s.setStatus("Pending");
-
-            s.setCourier(courier);
-
-            s.setCost(
-                    (float) quote.services().get_cost()
-            );
-
-            s.setShippingType(typeBox.getValue());
-
-            s.setFragile(fragileBox.isSelected());
-            s.setInsurance(insuranceBox.isSelected());
-
-            s.setServiceDescription(
-                    quote.services().get_description()
-            );
-
-
-            // Build confirmation summary
-
-            String summary = buildShipmentSummary(
-                    s,
-                    courier,
-                    quote,
-                    days,
-                    deliveryDate,
-                    customerEmail
-            );
-
-
-            // Confirmation dialog
-
-            Alert confirmation =
-                    new Alert(Alert.AlertType.CONFIRMATION);
-
-            confirmation.setTitle("Shipment Summary");
-
-            confirmation.setHeaderText(
-                    "Review your shipment before confirming"
-            );
-
-            confirmation.setContentText(summary);
-
-
-            Optional<ButtonType> result =
-                    confirmation.showAndWait();
-
-
-            // Save if confirmed
-
-            if (result.isPresent() &&
-                    result.get() == ButtonType.OK) {
-
-                saveShipment(
-                        s,
-                        courier,
-                        quote,
-                        days,
-                        deliveryDate
-                );
-            }
-
-        } catch (NumberFormatException ex) {
-
-            errorLabel.setText(
-                    "Weight and distance must be valid numbers."
-            );
-
-        } catch (IllegalArgumentException ex) {
-
-            errorLabel.setText(ex.getMessage());
+            Quote currentQuote = quote(weight, distance);
+            serviceLabel.setText(currentQuote.services().get_description());
+            daysLabel.setText(currentQuote.days() + " day(s)");
+            priceLabel.setText(money(currentQuote.services().get_cost()));
+        } catch (RuntimeException ex) {
+            resetPreview();
         }
     }
 
-
-    //  BUILD SHIPMENT SUMMARY
-
-
-    private String buildShipmentSummary(
-            shipment s,
-            Courier courier,
-            Quote quote,
-            int days,
-            LocalDate deliveryDate,
-            String customerEmail
-    ) {
-
-        return "SHIPMENT SUMMARY\n\n" +
-
-                "Shipment ID: Assigned automatically after confirmation\n\n" +
-
-                "SENDER DETAILS\n" +
-                "Sender: " + s.getSenderName() + "\n" +
-                "Address: " + s.getDeliveryAddress() + "\n\n" +
-
-                "RECEIVER DETAILS\n" +
-                "Receiver: " + s.getRecieverName() + "\n" +
-                "Email: " + customerEmail + "\n\n" +
-
-                "PARCEL DETAILS\n" +
-                "Description: " + s.getDescription() + "\n" +
-                "Weight: " + s.getWeight() + " kg\n" +
-                "Distance: " + s.getDistance() + " km\n\n" +
-
-                "SHIPPING DETAILS\n" +
-                "Courier: " + courier.get_courier_name() + "\n" +
-                "Service: " +
-                quote.services().get_description() + "\n" +
-                "Delivery Days: " + days + "\n" +
-
-                "Estimated Delivery: " +
-                deliveryDate.format(DATE_FORMAT) + "\n\n" +
-
-                "TOTAL COST: " +
-                money(quote.services().get_cost());
-    }
-
-
-    //  SAVE SHIPMENT
-
-    private void saveShipment(
-            shipment s,
-            Courier courier,
-            Quote quote,
-            int days,
-            LocalDate deliveryDate
-    ) {
-
-        boolean saved = shipmentDao.addShipment(s);
-
-        if (!saved) {
-
-            errorLabel.setText(
-                    "Failed to save shipment in the database."
-            );
-
-            return;
-        }
-
-        // Send parcel
-
-        courier.shipparcel();
-
-        // Add shipment to application data
-        shipments.add(s);
-
-
-        // Add shipment to table
-        rows.add(new Row(
-                s.getId(),
-                s.getSenderName(),
-                s.getRecieverName(),
-                courier.get_courier_name(),
-                quote.services().get_description(),
-                money(quote.services().get_cost()),
-                days + " days",
-                deliveryDate.format(DATE_FORMAT)
-        ));
-
-
-        // Success message
-
-        Alert success =
-                new Alert(Alert.AlertType.INFORMATION);
-
-        success.setTitle("Shipment Created");
-
-        success.setHeaderText(
-                "Shipment created successfully!"
-        );
-
-        success.setContentText(
-                "Shipment ID: " + s.getId() +
-                        "\nDelivery Days: " + s.getDeliveryDays()
-        );
-
-        success.showAndWait();
-
-
-        clearForm();
-    }
-
-
-    //LOAD SHIPMENTS FROM DATABASE
-
-    // LOAD SHIPMENTS FROM DATABASE
-
-    private void loadShipments() {
-
-        shipments.clear();
-        rows.clear();
-
-        if (currentUser == null) {
-            errorLabel.setText("Please log in first.");
-            return;
-        }
-
-        List<shipment> savedShipments =
-                shipmentDao.getAllShipments_forspecific_marchent(
-                        currentUser.getId()
-                );
-
-        for (shipment s : savedShipments) {
-
-            shipments.add(s);
-
-            String deliveryDate =
-                    s.getDeliveryDate() == null
-                            ? "-"
-                            : s.getDeliveryDate().format(DATE_FORMAT);
-
-            String courierName =
-                    s.getCourier() == null
-                            ? "-"
-                            : s.getCourier().get_courier_name();
-
-            String service =
-                    s.getServiceDescription() == null
-                            ? "-"
-                            : s.getServiceDescription();
-
-            String days = s.getDeliveryDays() + " days";
-
-            rows.add(new Row(
-                    s.getId(),
-                    s.getSenderName(),
-                    s.getRecieverName(),
-                    courierName,
-                    service,
-                    money(s.getCost()),
-                    days,
-                    deliveryDate
-            ));
-        }
-
-    }
-
-
-
-    //  GENERATE SHIPPING LABEL
-
-    private void generateShippingLabel() {
-
-        Row selectedRow =
-                shipmentTable.getSelectionModel()
-                        .getSelectedItem();
-
-
-        if (selectedRow == null) {
-
-            new Alert(
-                    Alert.AlertType.WARNING,
-                    "Please select a shipment first."
-            ).showAndWait();
-
-            return;
-        }
-
-
-        // Find original shipment
-
-        shipment selectedShipment = shipments.stream()
-                .filter(s -> s.getId() == selectedRow.id())
-                .findFirst()
-                .orElse(null);
-
-
-        if (selectedShipment == null) {
-            return;
-        }
-
-
-        // Generate tracking number
-
-        String trackingNumber = String.format(
-                "TRK-%06d",
-                selectedShipment.getId()
-        );
-
-
-        // Create label window
-
-        Stage labelStage = new Stage();
-
-        labelStage.setTitle(
-                "Shipping Label - " + trackingNumber
-        );
-
-
-        Label title = new Label("SHIPPING LABEL");
-
-        title.setStyle(
-                "-fx-font-size: 22px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-
-        Label tracking = new Label(
-                "Tracking Number: " + trackingNumber
-        );
-
-        tracking.setStyle(
-                "-fx-font-size: 16px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-
-        Label barcode = new Label(
-                "|||||||||||||||||||||||||"
-        );
-
-        barcode.setStyle(
-                "-fx-font-size: 25px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-
-        Label sender = new Label(
-                "SENDER\n" +
-                        selectedShipment.getSenderName() +
-                        "\n" +
-                        selectedShipment.getDeliveryAddress()
-        );
-
-
-        Label receiver = new Label(
-                "RECEIVER\n" +
-                        selectedShipment.getRecieverName()
-        );
-
-        Label parcel = new Label(
-                "PARCEL DETAILS\n" +
-                        "Description: " +
-                        selectedShipment.getDescription() +
-                        "\nWeight: " +
-                        selectedShipment.getWeight() + " kg" +
-                        "\nDistance: " +
-                        selectedShipment.getDistance() + " km"
-        );
-
-
-        Label courier = new Label(
-                "Courier: " + selectedRow.courier()
-        );
-
-
-        Label service = new Label(
-                "Service: " + selectedRow.service()
-        );
-
-
-        VBox labelContent = new VBox(
-                18,
-                title,
-                tracking,
-                barcode,
-                sender,
-                receiver,
-                parcel,
-                courier,
-                service
-        );
-
-        labelContent.setPadding(new Insets(25));
-        labelContent.setAlignment(Pos.CENTER_LEFT);
-
-        labelContent.setStyle(
-                "-fx-border-color: black;" +
-                        "-fx-border-width: 2;" +
-                        "-fx-background-color: white;"
-        );
-
-
-        Scene scene = new Scene(labelContent, 420, 550);
-
-        labelStage.setScene(scene);
-        labelStage.show();
-    }
-
-
-    // =====================================================
-    // 11. DUPLICATE SHIPMENT
-    // =====================================================
-
-    private void duplicateShipment() {
-
-        Row selectedRow =
-                shipmentTable.getSelectionModel()
-                        .getSelectedItem();
-
-
-        if (selectedRow == null) {
-
-            new Alert(
-                    Alert.AlertType.WARNING,
-                    "Please select a shipment to duplicate."
-            ).showAndWait();
-
-            return;
-        }
-
-
-        // Find original shipment
-
-        shipment original = shipments.stream()
-                .filter(s -> s.getId() == selectedRow.id())
-                .findFirst()
-                .orElse(null);
-
-
-        if (original == null) {
-            return;
-        }
-
-
-        // Prototype Pattern
-
-        shipment copy = original.copy();
-
-        copy.setId(0);
-        copy.setTrackingNumber(null);
-
-
-        // Fill form with copied information
-
-        senderField.setText(copy.getSenderName());
-
-        receiverField.setText(copy.getRecieverName());
-
-        customerEmailField.setText(
-                original.getCustomer_email()
-        );
-
-        senderAddressBox.getItems().stream()
-                .filter(address -> address.getFullAddress()
-                        .equals(copy.getDeliveryAddress()))
-                .findFirst()
-                .ifPresent(senderAddressBox::setValue);
-
-        descField.setText(
-                copy.getDescription()
-        );
-
-        weightField.setText(
-                String.valueOf(copy.getWeight())
-        );
-
-        distanceField.setText(
-                String.valueOf(copy.getDistance())
-        );
-
-
-        // Restore courier
-
-        courierBox.setValue(
-                copy.getCourier() == null
-                        ? null
-                        : copy.getCourier().get_courier_name()
-        );
-
-
-        // Restore shipping type
-
-        typeBox.setValue(
-                copy.getShippingType() == null
-                        ? "Standard"
-                        : copy.getShippingType()
-        );
-
-
-        // Restore additional services
-
-        fragileBox.setSelected(copy.isFragile());
-
-        insuranceBox.setSelected(copy.isInsurance());
-
-
-        updatePreview();
-
-
-        new Alert(
-                Alert.AlertType.INFORMATION,
-                "Shipment copied successfully. You can edit it before creating a new shipment."
-        ).showAndWait();
-    }
-
-
-    // =====================================================
-    // 12. CONSOLIDATE SHIPMENTS
-    // =====================================================
-
-    private void consolidateParcels() {
-
-        // Get selected rows
-
-        List<Row> selectedRows = new ArrayList<>(
-                shipmentTable.getSelectionModel()
-                        .getSelectedItems()
-        );
-
-
-        if (selectedRows.size() < 2) {
-
-            new Alert(
-                    Alert.AlertType.WARNING,
-                    "Please select at least two shipments."
-            ).showAndWait();
-
-            return;
-        }
-
-
-        // Find original shipment objects
-
-        List<shipment> selectedParcels = new ArrayList<>();
-
-
-        for (Row row : selectedRows) {
-
-            shipment parcel = shipments.stream()
-                    .filter(s -> s.getId() == row.id())
-                    .findFirst()
-                    .orElse(null);
-
-
-            if (parcel == null) {
-
-                new Alert(
-                        Alert.AlertType.ERROR,
-                        "Could not find shipment ID: " + row.id()
-                ).showAndWait();
-
-                return;
-            }
-
-            selectedParcels.add(parcel);
-        }
-
-
-        // Validate shipment information
-
-        shipment first = selectedParcels.get(0);
-        Row firstRow = selectedRows.get(0);
-
-
-        for (int i = 1; i < selectedParcels.size(); i++) {
-
-            shipment current = selectedParcels.get(i);
-            Row currentRow = selectedRows.get(i);
-
-
-            boolean sameSender =
-                    first.getSenderName().equalsIgnoreCase(
-                            current.getSenderName()
-                    );
-
-
-            boolean sameReceiver =
-                    first.getRecieverName().equalsIgnoreCase(
-                            current.getRecieverName()
-                    );
-
-
-            boolean sameAddress =
-                    first.getDeliveryAddress().equalsIgnoreCase(
-                            current.getDeliveryAddress()
-                    );
-
-            boolean sameCourier =
-                    firstRow.courier().equals(
-                            currentRow.courier()
-                    );
-
-
-            if (!sameSender ||
-                    !sameReceiver ||
-                    !sameAddress ||
-                    !sameCourier) {
-
-                new Alert(
-                        Alert.AlertType.WARNING,
-                        "Selected shipments must have the same sender, receiver, sender address and courier."
-                ).showAndWait();
-
-                return;
-            }
-        }
-
-
-        // Create consolidated shipment
-
-        int consolidationId =
-                consolidatedShipments.size() + 1;
-
-
-        ConsolidatedShipment consolidated =
-                new ConsolidatedShipment(
-                        consolidationId,
-                        selectedParcels
-                );
-
-
-        consolidatedShipments.add(consolidated);
-
-
-        // Calculate total weight
-
-        double totalWeight =
-                consolidated.getTotalWeight();
-
-
-        // Build summary
-
-        StringBuilder summary = new StringBuilder();
-
-        summary.append("CONSOLIDATION SUMMARY\n\n");
-
-
-        summary.append("Consolidation ID: CONS-")
-                .append(consolidated.getId())
-                .append("\n");
-
-
-        summary.append("Sender: ")
-                .append(first.getSenderName())
-                .append("\n");
-
-
-        summary.append("Receiver: ")
-                .append(first.getRecieverName())
-                .append("\n");
-
-
-        summary.append("Sender Address: ")
-                .append(first.getDeliveryAddress())
-                .append("\n");
-
-        summary.append("Courier: ")
-                .append(firstRow.courier())
-                .append("\n\n");
-
-
-        summary.append("PARCELS INCLUDED:\n");
-
-
-        for (shipment parcel : selectedParcels) {
-
-            summary.append("Parcel ID: ")
-                    .append(parcel.getId())
-                    .append(" | ")
-                    .append(parcel.getDescription())
-                    .append(" | ")
-                    .append(parcel.getWeight())
-                    .append(" kg\n");
-        }
-
-
-        summary.append("\nTotal parcels: ")
-                .append(consolidated.getParcelCount());
-
-
-        summary.append("\nTotal weight: ")
-                .append(totalWeight)
-                .append(" kg");
-
-
-        // Show result
-
-        Alert result =
-                new Alert(Alert.AlertType.INFORMATION);
-
-        result.setTitle("Parcels Consolidated");
-
-        result.setHeaderText(
-                "Consolidation completed successfully!"
-        );
-
-        result.setContentText(summary.toString());
-
-        result.showAndWait();
-
-
-        shipmentTable.getSelectionModel()
-                .clearSelection();
-    }
-
-    // CLEAR FORM
-
-    private void clearForm() {
-
-        senderField.clear();
-        receiverField.clear();
-        customerEmailField.clear();
-
-        senderAddressBox.getSelectionModel().clearSelection();
-        descField.clear();
-
-        weightField.clear();
-        distanceField.clear();
-
-
-        typeBox.setValue("Standard");
-        courierBox.setValue("DHL");
-
-
-        fragileBox.setSelected(false);
-        insuranceBox.setSelected(false);
-
-
-        errorLabel.setText("");
-
+    private void resetPreview() {
         serviceLabel.setText("-");
         daysLabel.setText("-");
         priceLabel.setText("-");
     }
 
+    // ==================== SHIPMENT TABLE ====================
 
-    // =====================================================
-    //  HELPER METHODS
+    private void buildTable() {
+        shipmentTable.setItems(rows);
+        shipmentTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        shipmentTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        shipmentTable.setPlaceholder(new Label("No shipments available yet."));
+        shipmentTable.setPrefHeight(300);
+        shipmentTable.setStyle(
+                "-fx-background-color: white; -fx-border-color: #E1E8F0; -fx-background-radius: 8;"
+        );
 
-
-    private static double parse(TextField field) {
-
-        return Double.parseDouble(
-                field.getText().trim().replace(',', '.')
+        shipmentTable.getColumns().setAll(
+                col("ID", Row::id, 55),
+                col("Sender", Row::sender, 120),
+                col("Receiver", Row::receiver, 120),
+                col("Courier", Row::courier, 90),
+                col("Service", Row::service, 130),
+                col("Days", Row::days, 65),
+                col("Delivery Date", Row::deliveryDate, 110),
+                col("Cost", Row::cost, 90)
         );
     }
 
-
-    private static String money(double value) {
-
-        return String.format(
-                "%.2f %s",
-                value,
-                CURRENCY
-        );
+    private <T> TableColumn<Row, String> col(String title, Function<Row, T> getter, double width) {
+        TableColumn<Row, String> column = new TableColumn<>(title);
+        column.setCellValueFactory(data -> new SimpleStringProperty(
+                Objects.toString(getter.apply(data.getValue()), "")
+        ));
+        column.setPrefWidth(width);
+        return column;
     }
 
+    // ==================== CREATE + SAVE SHIPMENT ====================
 
+    private void reviewShipment() {
+        errorLabel.setText("");
 
-    //  SHOW SHIPPING SCREEN
-
-    public void showShippingScreen(Stage stage) {
-
-        currentUser = Session.get();
-
-
-        // Initialize strategies
-
-        strategies.put(
-                "Economy",
-                new Economy_Shipping()
-        );
-
-        strategies.put(
-                "Standard",
-                new Standard_Shipping()
-        );
-
-        strategies.put(
-                "Express",
-                new Express_Shipping()
-        );
-
-
-        // Shipping type options
-
-        typeBox.getItems().setAll(
-                strategies.keySet()
-        );
-
-        typeBox.setValue("Standard");
-
-
-        // Courier options
-
-        courierBox.getItems().setAll(
-                "DHL",
-                "Aramex",
-                "Bosta",
-                "FedEx"
-        );
-
-        courierBox.setValue("DHL");
-
-
-        typeBox.setMaxWidth(Double.MAX_VALUE);
-        courierBox.setMaxWidth(Double.MAX_VALUE);
-
-
-        // Form placeholders
-
-        senderField.setPromptText("Enter sender name");
-
-        receiverField.setPromptText("Enter receiver name");
-
-        customerEmailField.setPromptText(
-                "Enter receiver's registered email"
-        );
-
-        senderAddressBox.setPromptText("Select sender address");
-
-        setupSenderAddressBox();
-        loadSenderAddresses();
-
-        descField.setPromptText(
-                "Describe the parcel contents"
-        );
-
-        weightField.setPromptText("Enter weight in kg");
-
-        distanceField.setPromptText("Enter distance in km");
-
-
-        // Preview listeners
-
-        weightField.textProperty().addListener(
-                (o, oldValue, newValue) -> updatePreview()
-        );
-
-        distanceField.textProperty().addListener(
-                (o, oldValue, newValue) -> updatePreview()
-        );
-
-        typeBox.valueProperty().addListener(
-                (o, oldValue, newValue) -> updatePreview()
-        );
-
-        fragileBox.selectedProperty().addListener(
-                (o, oldValue, newValue) -> updatePreview()
-        );
-
-        insuranceBox.selectedProperty().addListener(
-                (o, oldValue, newValue) -> updatePreview()
-        );
-        courierBox.valueProperty().addListener(
-                (o, oldValue, newValue) -> updatePreview()
-        );
-
-        // =================================
-        // HEADER
-        // =================================
-
-        Label title = new Label(
-                "Multi-Carrier Parcel Shipping"
-        );
-
-        title.setStyle(
-                "-fx-font-size: 25px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: white;"
-        );
-
-
-        Label subtitle = new Label(
-                "Create, manage and track your shipments in one place"
-        );
-
-        subtitle.setStyle(
-                "-fx-font-size: 13px;" +
-                        "-fx-text-fill: #D6E2F4;"
-        );
-
-
-        VBox header = new VBox(
-                7,
-                title,
-                subtitle
-        );
-
-        header.setPadding(
-                new Insets(22, 25, 22, 25)
-        );
-
-        header.setStyle(
-                "-fx-background-color: #172D50;" +
-                        "-fx-background-radius: 12;"
-        );
-
-
-        // Back button
-
-        Button back = new Button("Back");
-
-        back.setStyle(
-                "-fx-background-color: rgba(255,255,255,0.15);" +
-                        "-fx-text-fill: white;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-background-radius: 7;" +
-                        "-fx-border-color: rgba(255,255,255,0.4);" +
-                        "-fx-border-radius: 7;" +
-                        "-fx-padding: 8 18;" +
-                        "-fx-cursor: hand;"
-        );
-
-
-        back.setOnAction(e -> {
-
-            if (Session.get() == null) {
-                return;
+        try {
+            if (currentUser == null) {
+                throw new IllegalArgumentException("Please log in before creating a shipment.");
+            }
+            if (senderField.getText().isBlank() || receiverField.getText().isBlank()) {
+                throw new IllegalArgumentException("Please enter sender and receiver names.");
+            }
+            if (customerEmailField.getText().isBlank()) {
+                throw new IllegalArgumentException("Please enter the customer's email.");
             }
 
-            switch (Session.get().getRole()) {
-
-                case CUSTOMER:
-                    new CustomerDashboard().show(stage);
-                    break;
-
-                case DISPATCH_STAFF:
-                    new DispatchDashboard().show(stage);
-                    break;
-
-                case MERCHANT:
-                    new MerchantDashboard().show(stage);
-                    break;
-
-                case ADMIN:
-                    new AdminDashboard().show(stage);
-                    break;
+            Address selectedAddress = senderAddressBox.getValue();
+            if (selectedAddress == null) {
+                throw new IllegalArgumentException("Please select a sender address.");
             }
-        });
+            if (descField.getText().isBlank()) {
+                throw new IllegalArgumentException("Please enter the parcel description.");
+            }
 
+            double weight = parse(weightField);
+            double distance = parse(distanceField);
+            if (weight <= 0 || distance <= 0) {
+                throw new IllegalArgumentException("Weight and distance must be greater than zero.");
+            }
 
-        // Header layout
+            String customerEmail = customerEmailField.getText().trim();
+            int customerId = shipmentDao.getCustomerIdByEmail(customerEmail);
+            if (customerId == -1) {
+                throw new IllegalArgumentException("No customer was found with this email.");
+            }
 
-        StackPane headerPane =
-                new StackPane(header, back);
-
-        StackPane.setAlignment(
-                back,
-                Pos.TOP_RIGHT
-        );
-
-        StackPane.setMargin(
-                back,
-                new Insets(22, 25, 0, 0)
-        );
-
-
-        // =================================
-        // MAIN FORM AND PREVIEW
-        // =================================
-
-        VBox form = buildForm();
-
-        VBox preview = buildPreview();
-
-
-        HBox center = new HBox(
-                18,
-                form,
-                preview
-        );
-
-        center.setAlignment(Pos.TOP_LEFT);
-
-        HBox.setHgrow(
-                form,
-                Priority.ALWAYS
-        );
-
-        form.setMaxWidth(Double.MAX_VALUE);
-
-
-        // SHIPMENT MANAGEMENT SECTION
-
-
-        Label tableTitle = new Label(
-                "Shipment Management"
-        );
-
-        tableTitle.setStyle(
-                "-fx-font-size: 19px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #172D50;"
-        );
-
-
-        Label tableSubtitle = new Label(
-                "Select one shipment to generate a label or duplicate it. " +
-                        "Select multiple shipments to consolidate them."
-        );
-
-        tableSubtitle.setWrapText(true);
-
-        tableSubtitle.setStyle(
-                "-fx-font-size: 12px;" +
-                        "-fx-text-fill: #718096;"
-        );
-
-
-        // Management buttons
-
-        HBox managementButtons = new HBox(
-                10,
-                labelBtn,
-                duplicateBtn,
-                consolidateBtn
-        );
-
-        managementButtons.setAlignment(
-                Pos.CENTER_LEFT
-        );
-
-
-        // Table section
-
-        VBox tableSection = new VBox(
-                12,
-                tableTitle,
-                tableSubtitle,
-                managementButtons,
-                buildTable()
-        );
-
-        // PAGE CONTENT
-
-
-        VBox content = new VBox(
-                18,
-                center,
-                tableSection
-        );
-
-        content.setPadding(
-                new Insets(20)
-        );
-
-
-        // ScrollPane
-
-        ScrollPane scrollPane =
-                new ScrollPane(content);
-
-        scrollPane.setFitToWidth(true);
-
-        scrollPane.setHbarPolicy(
-                ScrollPane.ScrollBarPolicy.NEVER
-        );
-
-        scrollPane.setStyle(
-                "-fx-background: #F4F7FB;" +
-                        "-fx-background-color: #F4F7FB;"
-        );
-
-
-        // ROOT LAYOUT
-
-
-        BorderPane root = new BorderPane();
-
-        root.setPadding(
-                new Insets(18)
-        );
-
-        root.setTop(headerPane);
-        root.setCenter(scrollPane);
-
-        root.setStyle(
-                "-fx-background-color: #F4F7FB;"
-        );
-
-
-        // Set current user's name
-
-        if (currentUser != null) {
-
-            senderField.setText(
-                    currentUser.getFullName()
+            shipment_director director = new shipment_director();
+            director.setshipment(new shipment_builder_implementation());
+            director.construct_shipment(
+                    senderField.getText().trim(),
+                    receiverField.getText().trim(),
+                    selectedAddress.getFullAddress(),
+                    weight,
+                    distance,
+                    descField.getText().trim()
             );
+
+            shipment newShipment = director.getshipment();
+            newShipment.setcustmoer_id(customerId);
+            newShipment.setcustomer_email(customerEmail);
+
+            Quote currentQuote = quote(weight, distance);
+            double cost = currentQuote.services().get_cost();
+            String serviceDescription = currentQuote.services().get_description();
+            LocalDate deliveryDate = LocalDate.now().plusDays(currentQuote.days());
+
+            // Store real model values using the shipment class setters.
+            newShipment.setCourier(currentQuote.courier());
+            newShipment.setCost((float) cost);
+            newShipment.setDeliveryDays(currentQuote.days());
+            newShipment.setDeliveryDate(deliveryDate);
+            newShipment.setStatus("Pending");
+            newShipment.setShippingType(typeBox.getValue());
+            newShipment.setFragile(fragileCheck.isSelected());
+            newShipment.setInsurance(insuranceCheck.isSelected());
+            newShipment.setServiceDescription(serviceDescription);
+
+            String summary = buildShipmentSummary(
+                    selectedAddress.getFullAddress(), weight, distance,
+                    currentQuote.courier().get_courier_name(), serviceDescription,
+                    currentQuote.days(), deliveryDate, cost
+            );
+
+            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+            confirmation.setTitle("Confirm Shipment");
+            confirmation.setHeaderText("Review shipment details");
+            confirmation.setContentText(summary);
+            confirmation.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
+
+            confirmation.showAndWait().ifPresent(button -> {
+                if (button == ButtonType.OK) {
+                    saveShipment(newShipment, currentQuote);
+                }
+            });
+
+        } catch (NumberFormatException ex) {
+            errorLabel.setText("Please enter valid numeric values for weight and distance.");
+        } catch (IllegalArgumentException ex) {
+            errorLabel.setText(ex.getMessage());
+        } catch (Exception ex) {
+            errorLabel.setText("Could not create shipment: " + safeMessage(ex));
+            ex.printStackTrace();
+        }
+    }
+
+    private String buildShipmentSummary(String address, double weight, double distance,
+                                        String courier, String service, int days,
+                                        LocalDate deliveryDate, double cost) {
+        return "Sender: " + senderField.getText().trim() + "\n" +
+                "Sender address: " + address + "\n" +
+                "Receiver: " + receiverField.getText().trim() + "\n" +
+                "Customer email: " + customerEmailField.getText().trim() + "\n\n" +
+                "Parcel: " + descField.getText().trim() + "\n" +
+                "Weight: " + weight + " kg\n" +
+                "Distance: " + distance + " km\n" +
+                "Courier: " + courier + "\n" +
+                "Shipping type: " + typeBox.getValue() + "\n" +
+                "Services: " + service + "\n" +
+                "Estimated delivery: " + days + " day(s)\n" +
+                "Delivery date: " + deliveryDate.format(DATE_FORMAT) + "\n" +
+                "Total cost: " + money(cost);
+    }
+
+    private void saveShipment(shipment newShipment, Quote quote) {
+        boolean saved = shipmentDao.addShipment(newShipment);
+        if (!saved) {
+            errorLabel.setText("The shipment could not be saved. Please try again.");
+            return;
         }
 
+        // The DAO assigns the database ID and tracking number after a successful insert.
+        quote.courier().shipparcel();
 
-        // Stage settings
+        shipments.add(newShipment);
+        rows.add(toRow(newShipment));
 
-        stage.setTitle(
-                "Parcel Shipping" +
-                        (currentUser != null
-                                ? " - " + currentUser.getFullName()
-                                : "")
-        );
-
-        stage.setMinWidth(950);
-        stage.setMinHeight(700);
-
-        stage.setScene(
-                new Scene(root, 1100, 800)
-        );
-
-
-        // Load saved shipments
-
-        loadShipments();
-
-
-        stage.show();
-
-        updatePreview();
+        showAlert(Alert.AlertType.INFORMATION, "Shipment Saved",
+                "Shipment created successfully.\nShipment ID: " + newShipment.getId() +
+                        "\nTracking number: " + Objects.toString(newShipment.getTrackingNumber(), "-"));
+        clearForm();
     }
 
+    // ==================== LOAD SHIPMENTS ====================
+
+    private void loadShipments() {
+        rows.clear();
+        shipments.clear();
+
+        if (currentUser == null) return;
+
+        List<shipment> loaded = shipmentDao.getAllShipments_forspecific_marchent(currentUser.getId());
+        if (loaded == null) return;
+
+        for (shipment item : loaded) {
+            if (item != null) {
+                shipments.add(item);
+                rows.add(toRow(item));
+            }
+        }
+    }
+
+    private Row toRow(shipment item) {
+        String courierName = item.getCourier() == null
+                ? "-"
+                : item.getCourier().get_courier_name();
+
+        String service = item.getServiceDescription();
+        if (service == null || service.isBlank()) {
+            service = Objects.toString(item.getShippingType(), "-");
+        }
+
+        return new Row(
+                item.getId(),
+                Objects.toString(item.getSenderName(), "-"),
+                Objects.toString(item.getRecieverName(), "-"),
+                courierName,
+                service,
+                money(item.getCost()),
+                String.valueOf(item.getDeliveryDays()),
+                formatDate(item.getDeliveryDate())
+        );
+    }
+
+    // ==================== GENERATE SHIPPING LABEL ====================
+
+    private void generateShippingLabel() {
+        Row selected = shipmentTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showAlert(Alert.AlertType.WARNING, "Select Shipment", "Please select a shipment first.");
+            return;
+        }
+
+        shipment selectedShipment = findShipment(selected.id());
+        if (selectedShipment == null) {
+            showAlert(Alert.AlertType.ERROR, "Shipment Not Found", "The selected shipment could not be found.");
+            return;
+        }
+
+        String trackingNumber = selectedShipment.getTrackingNumber();
+        if (trackingNumber == null || trackingNumber.isBlank()) {
+            trackingNumber = String.format(Locale.US, "TRK-%06d", selectedShipment.getId());
+        }
+
+        String courierName = selectedShipment.getCourier() == null
+                ? "-"
+                : selectedShipment.getCourier().get_courier_name();
+        String service = selectedShipment.getServiceDescription();
+        if (service == null || service.isBlank()) {
+            service = Objects.toString(selectedShipment.getShippingType(), "-");
+        }
+
+        Stage labelStage = new Stage();
+        Label title = UIHelper.createTitle("SHIPPING LABEL");
+        Label tracking = new Label("Tracking Number: " + trackingNumber);
+        tracking.setStyle("-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #263B55;");
+
+        VBox labelContent = UIHelper.createVBox(12);
+        labelContent.getChildren().addAll(
+                title,
+                tracking,
+                new Separator(),
+                new Label("FROM: " + selectedShipment.getSenderName()),
+                new Label("TO: " + selectedShipment.getRecieverName()),
+                new Label("Address: " + selectedShipment.getDeliveryAddress()),
+                new Label("Courier: " + courierName),
+                new Label("Service: " + service),
+                new Label("Parcel: " + selectedShipment.getDescription()),
+                new Label("Delivery date: " + formatDate(selectedShipment.getDeliveryDate())),
+                new Label("Cost: " + money(selectedShipment.getCost()))
+        );
+        UIHelper.styleCard(labelContent);
+
+        BorderPane root = new BorderPane(labelContent);
+        root.setPadding(new Insets(20));
+        root.setStyle("-fx-background-color: #F4F7FC;");
+        labelStage.setTitle("Shipping Label - " + trackingNumber);
+        labelStage.setScene(new Scene(root, 430, 460));
+        labelStage.show();
+    }
+
+    // ==================== PROTOTYPE: DUPLICATE SHIPMENT ====================
+
+    private void duplicateShipment() {
+        Row selected = shipmentTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showAlert(Alert.AlertType.WARNING, "Select Shipment", "Please select a shipment to duplicate.");
+            return;
+        }
+
+        shipment original = findShipment(selected.id());
+        if (original == null) {
+            showAlert(Alert.AlertType.ERROR, "Shipment Not Found", "The selected shipment could not be found.");
+            return;
+        }
+
+        shipment copy = original.copy();
+        copy.setId(0);
+        copy.setTrackingNumber(null);
+
+        senderField.setText(Objects.toString(copy.getSenderName(), ""));
+        receiverField.setText(Objects.toString(copy.getRecieverName(), ""));
+        customerEmailField.setText(Objects.toString(original.getCustomer_email(), ""));
+        descField.setText(Objects.toString(copy.getDescription(), ""));
+        weightField.setText(String.valueOf(copy.getWeight()));
+        distanceField.setText(String.valueOf(copy.getDistance()));
+
+        String existingAddress = copy.getDeliveryAddress();
+        boolean addressFound = false;
+        for (Address address : senderAddressBox.getItems()) {
+            if (address.getFullAddress() != null && existingAddress != null &&
+                    address.getFullAddress().equalsIgnoreCase(existingAddress)) {
+                senderAddressBox.setValue(address);
+                addressFound = true;
+                break;
+            }
+        }
+        if (!addressFound) {
+            senderAddressBox.getSelectionModel().clearSelection();
+        }
+
+        if (copy.getShippingType() != null && strategies.containsKey(copy.getShippingType())) {
+            typeBox.setValue(copy.getShippingType());
+        } else {
+            typeBox.setValue("Standard");
+        }
+
+        String courierName = copy.getCourier() == null
+                ? null
+                : copy.getCourier().get_courier_name();
+        if (courierName != null && courierBox.getItems().contains(courierName)) {
+            courierBox.setValue(courierName);
+        }
+
+        fragileCheck.setSelected(copy.isFragile());
+        insuranceCheck.setSelected(copy.isInsurance());
+
+        updatePreview();
+        showAlert(Alert.AlertType.INFORMATION, "Shipment Duplicated",
+                "Shipment details were copied into the form. Review them and click Create Shipment to save the new shipment.");
+    }
+
+    // ==================== CONSOLIDATE SHIPMENTS ====================
+
+    private void consolidateParcels() {
+        List<Row> selectedRows = new ArrayList<>(shipmentTable.getSelectionModel().getSelectedItems());
+        if (selectedRows.size() < 2) {
+            showAlert(Alert.AlertType.WARNING, "Select Parcels", "Select at least two shipments to consolidate.");
+            return;
+        }
+
+        List<shipment> selectedParcels = new ArrayList<>();
+        for (Row row : selectedRows) {
+            shipment item = findShipment(row.id());
+            if (item == null) {
+                showAlert(Alert.AlertType.ERROR, "Shipment Not Found",
+                        "One of the selected shipments could not be found.");
+                return;
+            }
+            selectedParcels.add(item);
+        }
+
+        shipment first = selectedParcels.get(0);
+        String sender = first.getSenderName();
+        String receiver = first.getRecieverName();
+        String address = first.getDeliveryAddress();
+        String courier = courierName(first);
+
+        for (shipment item : selectedParcels) {
+            if (!same(sender, item.getSenderName()) ||
+                    !same(receiver, item.getRecieverName()) ||
+                    !same(address, item.getDeliveryAddress()) ||
+                    !same(courier, courierName(item))) {
+                showAlert(Alert.AlertType.WARNING, "Cannot Consolidate",
+                        "Selected shipments must have the same sender, receiver, delivery address, and courier.");
+                return;
+            }
+        }
+
+        int consolidatedId = consolidatedShipments.size() + 1;
+        ConsolidatedShipment consolidated = new ConsolidatedShipment(consolidatedId, selectedParcels);
+        consolidatedShipments.add(consolidated);
+
+        StringBuilder summary = new StringBuilder();
+        summary.append("Consolidated Shipment: CONS-").append(consolidated.getId()).append("\n")
+                .append("Sender: ").append(sender).append("\n")
+                .append("Receiver: ").append(receiver).append("\n")
+                .append("Delivery address: ").append(address).append("\n")
+                .append("Courier: ").append(courier).append("\n\n")
+                .append("Parcels:\n");
+
+        for (shipment item : selectedParcels) {
+            summary.append("- ID: ").append(item.getId())
+                    .append(" | ").append(item.getDescription())
+                    .append(" | Weight: ").append(item.getWeight())
+                    .append(" kg\n");
+        }
+
+        summary.append("\nTotal parcels: ").append(consolidated.getParcelCount())
+                .append("\nTotal weight: ").append(consolidated.getTotalWeight()).append(" kg");
+
+        showAlert(Alert.AlertType.INFORMATION, "Parcels Consolidated", summary.toString());
+        shipmentTable.getSelectionModel().clearSelection();
+    }
+
+    // ==================== CLEAR + HELPERS ====================
+
+    private void clearForm() {
+        senderField.clear();
+        receiverField.clear();
+        customerEmailField.clear();
+        senderAddressBox.getSelectionModel().clearSelection();
+        descField.clear();
+        weightField.clear();
+        distanceField.clear();
+        typeBox.setValue("Standard");
+        courierBox.setValue("DHL");
+        fragileCheck.setSelected(false);
+        insuranceCheck.setSelected(false);
+        errorLabel.setText("");
+        resetPreview();
+    }
+
+    private shipment findShipment(int id) {
+        for (shipment item : shipments) {
+            if (item.getId() == id) return item;
+        }
+        return null;
+    }
+
+    private static String courierName(shipment item) {
+        if (item == null || item.getCourier() == null) return "-";
+        return Objects.toString(item.getCourier().get_courier_name(), "-");
+    }
+
+    private static double parse(TextField field) {
+        return Double.parseDouble(field.getText().trim().replace(',', '.'));
+    }
+
+    private static String money(double value) {
+        return String.format(Locale.US, "%.2f %s", value, CURRENCY);
+    }
+
+    private static String formatDate(LocalDate date) {
+        return date == null ? "-" : date.format(DATE_FORMAT);
+    }
+
+    private static boolean same(String first, String second) {
+        String a = first == null ? "" : first.trim();
+        String b = second == null ? "" : second.trim();
+        return a.equalsIgnoreCase(b);
+    }
+
+    private static void showAlert(Alert.AlertType type, String title, String message) {
+        Alert alert = new Alert(type);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    private static String safeMessage(Exception ex) {
+        return ex.getMessage() == null
+                ? ex.getClass().getSimpleName()
+                : ex.getMessage();
+    }
 }
