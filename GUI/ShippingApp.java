@@ -231,13 +231,15 @@ public class ShippingApp extends javafx.application.Application {
         weightField = UIHelper.createTextField("Weight in kg");
         distanceField = UIHelper.createTextField("Distance in km");
 
+        courierBox = UIHelper.createComboBox();
+        courierBox.getItems().addAll("DHL", "Aramex", "Bosta", "FedEx");
+        courierBox.setValue("DHL");
+
         typeBox = UIHelper.createComboBox();
         typeBox.getItems().setAll(strategies.keySet());
         typeBox.setValue("Standard");
 
-        courierBox = UIHelper.createComboBox();
-        courierBox.getItems().addAll("DHL", "Aramex", "Bosta", "FedEx");
-        courierBox.setValue("DHL");
+
 
         fragileCheck = UIHelper.createCheckBox("Fragile parcel");
         insuranceCheck = UIHelper.createCheckBox("Add insurance");
@@ -265,8 +267,9 @@ public class ShippingApp extends javafx.application.Application {
         addFormRow(grid, "Parcel description", descField, 4);
         addFormRow(grid, "Weight (kg)", weightField, 5);
         addFormRow(grid, "Distance (km)", distanceField, 6);
-        addFormRow(grid, "Shipping type", typeBox, 7);
-        addFormRow(grid, "Courier", courierBox, 8);
+        addFormRow(grid, "Courier", courierBox, 7);
+        addFormRow(grid, "Shipping type", typeBox, 8);
+
 
         HBox services = UIHelper.createHBox(18);
         services.getChildren().addAll(fragileCheck, insuranceCheck);
@@ -353,6 +356,8 @@ public class ShippingApp extends javafx.application.Application {
     // ==================== SHIPPING STRATEGY + DECORATOR ====================
 
     private Quote quote(double weight, double distance) {
+
+
         Shipping_Strategy strategy = strategies.get(typeBox.getValue());
         if (strategy == null) {
             throw new IllegalArgumentException("Please select a valid shipping type.");
