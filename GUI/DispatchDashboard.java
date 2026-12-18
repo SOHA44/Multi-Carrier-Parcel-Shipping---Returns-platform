@@ -33,7 +33,7 @@ public class DispatchDashboard {
 
         shipments.setOnAction(e -> new ShipmentsScreen().show(stage));
         pickups.setOnAction(e -> new PickupScreen().show(stage));
-        tracking.setOnAction(e -> comingSoon("Tracking Events"));
+        tracking.setOnAction(e -> new TrackingScreen().show(stage));
         exceptions.setOnAction(e -> comingSoon("Exceptions"));
         claims.setOnAction(e -> comingSoon("Claims"));
         audit.setOnAction(e -> new PickupScreen().show(stage, 2));

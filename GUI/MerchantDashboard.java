@@ -24,12 +24,13 @@ public class MerchantDashboard {
         Button myShipments      = new Button("My Shipments");
         Button  addressBook    = new Button(" Address Book");
         Button trackShipment    = new Button("Track Shipment");
+        Button notifications = new Button("Notifications");
         Button trackRequests    = new Button("Track Customers Requests");
         Button reports         = new Button("Reports & Analytics");
         Button profile     = new Button("Profile");
         Button logout      = new Button("Logout");
 
-        for (Button b : new Button[]{createShipment, myShipments, addressBook, trackShipment, trackRequests, reports, profile, logout}) {
+        for (Button b : new Button[]{createShipment, myShipments, notifications,addressBook, trackShipment, trackRequests, reports, profile, logout}) {
             b.setMaxWidth(250);
         }
 
@@ -42,7 +43,8 @@ public class MerchantDashboard {
                 throw new RuntimeException(ex);
             }
         });
-        trackShipment.setOnAction(e -> comingSoon("Track Shipment"));
+        notifications.setOnAction(e -> new NotificationsScreen().show(stage));
+        trackShipment.setOnAction(e -> new TrackingScreen().show(stage));
         trackRequests.setOnAction(e -> new MerchantRequestsDashboard(stage).show());
         reports.setOnAction(e -> new ReportsScreen(true).show(stage));
         profile.setOnAction(e -> {
@@ -63,7 +65,7 @@ public class MerchantDashboard {
             }
         });
 
-        VBox root = new VBox(12, title, createShipment, myShipments, addressBook, trackShipment, trackRequests, reports, profile,logout);
+        VBox root = new VBox(12, title, createShipment, myShipments, addressBook, trackShipment, trackRequests,notifications, reports, profile,logout);
         root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(30));
 
