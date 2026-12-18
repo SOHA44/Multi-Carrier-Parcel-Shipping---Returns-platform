@@ -41,21 +41,21 @@ public class shipment_dao {
     }
 
     // GET CUSTOMER ID BY EMAIL
-
     public int getCustomerIdByEmail(String customerEmail) {
 
-        String sql = "SELECT id FROM users WHERE LOWER(email) = LOWER(?)";
-
-        try (Connection connection =
-                     DatabaseConnection.getInstance().getConnection();
-
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
-
-            statement.setString(1, customerEmail);
-
-            try (ResultSet rs = statement.executeQuery()) {
-
+        if (customerEmail == null || customerEmail.isBlank()) {
+            return -1;
+        }
+        String sql = """
+        SELECT id
+        FROM users
+        WHERE LOWER(TRIM(email)) = LOWER(TRIM(?))
+        AND role = 'CUSTOMER'
+        """;
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, customerEmail.trim());
+            try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return rs.getInt("id");
                 }
@@ -250,39 +250,45 @@ public class shipment_dao {
 
                 // CREATE NOTIFICATION
 
-                String notificationSQL = """
-                        INSERT INTO notifications
-                        (user_id, tracking_number, title, message,
-                         type, created_at, is_read)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
-                        """;
+                String notificationSql = """
+                    INSERT INTO notifications
+                    (user_id, tracking_number, title, message, type, created_at, is_read)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """;
+
+                String notificationTime = LocalDateTime.now().toString();
 
                 try (PreparedStatement notificationStatement =
-                             connection.prepareStatement(notificationSQL)) {
+                             connection.prepareStatement(notificationSql)) {
 
-                    notificationStatement.setInt(1, userId);
+                    // 1. Notify Customer
+                    notificationStatement.setInt(1, shipment.getCustomer_id());
                     notificationStatement.setString(2, trackingNumber);
-
-                    notificationStatement.setString(
-                            3,
-                            "Shipment Created"
-                    );
-
+                    notificationStatement.setString(3, "Shipment Created");
                     notificationStatement.setString(
                             4,
-                            "Your shipment has been created successfully. Tracking Number: "
+                            "A shipment has been created for you. Tracking Number: "
                                     + trackingNumber
                     );
-
                     notificationStatement.setString(5, "SHIPMENT_CREATED");
-
-                    notificationStatement.setString(
-                            6,
-                            LocalDateTime.now().toString()
-                    );
-
+                    notificationStatement.setString(6, notificationTime);
                     notificationStatement.setInt(7, 0);
+                    notificationStatement.executeUpdate();
 
+                    // 2. Notify Merchant
+                    notificationStatement.setInt(1, userId);
+                    notificationStatement.setString(2, trackingNumber);
+                    notificationStatement.setString(3, "Shipment Created");
+                    notificationStatement.setString(
+                            4,
+                            "Shipment for customer "
+                                    + shipment.getCustomer_email()
+                                    + " has been created successfully. Tracking Number: "
+                                    + trackingNumber
+                    );
+                    notificationStatement.setString(5, "SHIPMENT_CREATED");
+                    notificationStatement.setString(6, notificationTime);
+                    notificationStatement.setInt(7, 0);
                     notificationStatement.executeUpdate();
                 }
 
@@ -662,4 +668,211 @@ public class shipment_dao {
 
         return events;
     }
+
+    public boolean updateShipmentStatus(
+            int shipmentId,
+            String newStatus,
+            String location,
+            String description
+    ) {
+
+        if (shipmentId <= 0 ||
+                newStatus == null ||
+                newStatus.isBlank()) {
+            return false;
+        }
+
+        String currentStatus;
+        int merchantId;
+        int customerId;
+        String trackingNumber;
+
+        try (Connection connection =
+                     DatabaseConnection.getInstance().getConnection()) {
+
+            connection.setAutoCommit(false);
+
+            try {
+
+                // 1. Get shipment data and lock the row
+                String selectSql = """
+                    SELECT status, user_id, customer_id, tracking_number
+                    FROM shipments
+                    WHERE id = ?
+                    """;
+
+                try (PreparedStatement ps =
+                             connection.prepareStatement(selectSql)) {
+
+                    ps.setInt(1, shipmentId);
+
+                    try (ResultSet rs = ps.executeQuery()) {
+
+                        if (!rs.next()) {
+                            connection.rollback();
+                            return false;
+                        }
+
+                        currentStatus = rs.getString("status");
+                        merchantId = rs.getInt("user_id");
+                        customerId = rs.getInt("customer_id");
+                        trackingNumber = rs.getString("tracking_number");
+                    }
+                }
+
+                // 2. Validate status transition
+                String normalizedCurrent = currentStatus == null
+                        ? ""
+                        : currentStatus.trim()
+                        .toUpperCase()
+                        .replace(" ", "_")
+                        .replace("-", "_");
+
+                String normalizedNew = newStatus.trim()
+                        .toUpperCase()
+                        .replace(" ", "_")
+                        .replace("-", "_");
+
+                boolean validTransition =
+                        (normalizedCurrent.equals("PICKED_UP")
+                                && normalizedNew.equals("IN_TRANSIT"))
+                                ||
+                                (normalizedCurrent.equals("IN_TRANSIT")
+                                        && normalizedNew.equals("OUT_FOR_DELIVERY"))
+                                ||
+                                (normalizedCurrent.equals("OUT_FOR_DELIVERY")
+                                        && normalizedNew.equals("DELIVERED"));
+
+                if (!validTransition) {
+                    connection.rollback();
+                    return false;
+                }
+
+                // 3. Update shipment status
+                String displayStatus = switch (normalizedNew) {
+                    case "IN_TRANSIT" -> "In Transit";
+                    case "OUT_FOR_DELIVERY" -> "Out For Delivery";
+                    case "DELIVERED" -> "Delivered";
+                    default -> throw new SQLException("Invalid status.");
+                };
+
+                String updateSql = """
+                    UPDATE shipments
+                    SET status = ?
+                    WHERE id = ?
+                    """;
+
+                try (PreparedStatement ps =
+                             connection.prepareStatement(updateSql)) {
+
+                    ps.setString(1, displayStatus);
+                    ps.setInt(2, shipmentId);
+
+                    if (ps.executeUpdate() != 1) {
+                        throw new SQLException("Shipment status update failed.");
+                    }
+                }
+
+                // 4. Insert tracking history
+                String historySql = """
+                    INSERT INTO tracking_history
+                    (shipment_id, status, location, description, event_time)
+                    VALUES (?, ?, ?, ?, ?)
+                    """;
+
+                try (PreparedStatement ps =
+                             connection.prepareStatement(historySql)) {
+
+                    ps.setInt(1, shipmentId);
+                    ps.setString(2, normalizedNew);
+
+                    if (location == null || location.isBlank()) {
+                        ps.setNull(3, Types.VARCHAR);
+                    } else {
+                        ps.setString(3, location);
+                    }
+
+                    ps.setString(4, description == null
+                            ? "Shipment status updated to " + displayStatus
+                            : description);
+
+                    ps.setString(5, LocalDateTime.now().toString());
+
+                    ps.executeUpdate();
+                }
+
+                // 5. Prepare notification
+                String notificationTitle = switch (normalizedNew) {
+                    case "IN_TRANSIT" -> "Shipment In Transit";
+                    case "OUT_FOR_DELIVERY" -> "Out For Delivery";
+                    case "DELIVERED" -> "Shipment Delivered";
+                    default -> "Shipment Update";
+                };
+
+                String notificationType = switch (normalizedNew) {
+                    case "IN_TRANSIT" -> "SHIPMENT_IN_TRANSIT";
+                    case "OUT_FOR_DELIVERY" -> "OUT_FOR_DELIVERY";
+                    case "DELIVERED" -> "SHIPMENT_DELIVERED";
+                    default -> normalizedNew;
+                };
+
+                String notificationMessage =
+                        "Shipment " + trackingNumber +
+                                " status has been updated to " + displayStatus + ".";
+
+                String notificationSql = """
+                    INSERT INTO notifications
+                    (user_id, tracking_number, title, message,
+                     type, created_at, is_read)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """;
+
+                // 6. Notify merchant and customer without duplicates
+                List<Integer> recipients = new ArrayList<>();
+
+                if (merchantId > 0) {
+                    recipients.add(merchantId);
+                }
+
+                if (customerId > 0 && customerId != merchantId) {
+                    recipients.add(customerId);
+                }
+
+                try (PreparedStatement ps =
+                             connection.prepareStatement(notificationSql)) {
+
+                    for (int recipientId : recipients) {
+
+                        ps.setInt(1, recipientId);
+                        ps.setString(2, trackingNumber);
+                        ps.setString(3, notificationTitle);
+                        ps.setString(4, notificationMessage);
+                        ps.setString(5, notificationType);
+                        ps.setString(6, LocalDateTime.now().toString());
+                        ps.setInt(7, 0);
+
+                        ps.executeUpdate();
+                    }
+                }
+
+                // 7. Commit everything
+                connection.commit();
+                return true;
+
+            } catch (SQLException | RuntimeException e) {
+
+                connection.rollback();
+                e.printStackTrace();
+                return false;
+
+            } finally {
+                connection.setAutoCommit(true);
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
 }

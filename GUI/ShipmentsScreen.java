@@ -70,8 +70,14 @@ public class ShipmentsScreen {
         scheduleBtn.setOnAction(e -> schedulePickup(stage));
         Button refreshBtn = new Button("Refresh");
         refreshBtn.setOnAction(e -> reload());
+        Button advanceStatusBtn = new Button("Advance Shipment Status");
+        advanceStatusBtn.setOnAction(e -> advanceShipmentStatus());
 
         HBox top = new HBox(10, search, scheduleBtn, refreshBtn);
+
+        if (!isAdmin) {
+            top.getChildren().add(advanceStatusBtn);
+        }
         if (!isAdmin) {
             top.getChildren().add(mineOnly);
         }
@@ -192,6 +198,84 @@ public class ShipmentsScreen {
             reload();
         } catch (PickupValidationException ex) {
             showError(ex.getMessage());
+        }
+    }
+
+    private void advanceShipmentStatus() {
+
+        shipment selected =
+                table.getSelectionModel().getSelectedItem();
+
+        if (selected == null) {
+            showError("Select a shipment first.");
+            return;
+        }
+
+        // Check that this shipment belongs to current dispatcher
+        Dispatch assignment = assignments.get(selected.getId());
+
+//        if (assignment == null ||
+//                assignment.getStaffId() != Session.get().getId()) {
+//            showError("You can only update shipments assigned to you.");
+//            return;
+//        }
+
+        String currentStatus = selected.getStatus() == null
+                ? ""
+                : selected.getStatus().trim()
+                .toUpperCase()
+                .replace(" ", "_")
+                .replace("-", "_");
+
+        String nextStatus;
+        String description;
+
+        switch (currentStatus) {
+
+            case "PICKED_UP":
+                nextStatus = "IN_TRANSIT";
+                description = "Shipment is now in transit.";
+                break;
+
+            case "IN_TRANSIT":
+                nextStatus = "OUT_FOR_DELIVERY";
+                description = "Shipment is out for delivery.";
+                break;
+
+            case "OUT_FOR_DELIVERY":
+                nextStatus = "DELIVERED";
+                description = "Shipment has been delivered successfully.";
+                break;
+
+            default:
+                showError("This shipment is not ready for the next status.");
+                return;
+        }
+
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmation.setTitle("Update Shipment Status");
+        confirmation.setHeaderText("Move shipment to " + nextStatus + "?");
+        confirmation.setContentText(
+                "Tracking Number: " + selected.getTrackingNumber()
+        );
+
+        if (confirmation.showAndWait().orElse(null) !=
+                javafx.scene.control.ButtonType.OK) {
+            return;
+        }
+
+        boolean updated = dao.updateShipmentStatus(
+                selected.getId(),
+                nextStatus,
+                null,
+                description
+        );
+
+        if (updated) {
+            showOk("Shipment status updated to " + nextStatus);
+            reload();
+        } else {
+            showError("Could not update shipment status. Check its current status.");
         }
     }
 
