@@ -1,14 +1,11 @@
-
 package Tracking;
-
 import Shipping.shipment;
 import Shipping.shipment_dao;
-
 import Users.Session;
 import Users.User;
+import Users.UserRole;
 import Users.UserPermission;
 import Users.PermissionService;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,7 +17,7 @@ public class TrackingProxy implements TrackingService {
     private final shipment_dao shipmentDao =
             new shipment_dao();
 
-    // Check that a user is logged in
+    // Check authentication
     private User checkAuthentication() {
 
         User user = Session.get();
@@ -34,7 +31,7 @@ public class TrackingProxy implements TrackingService {
         return user;
     }
 
-    // Check whether the user can view all shipments
+    // Check permission to view all shipments
     private boolean canViewAllShipments(User user) {
 
         return PermissionService.can(
@@ -43,7 +40,21 @@ public class TrackingProxy implements TrackingService {
         );
     }
 
-    // Check whether the user is allowed to view a shipment
+    // Check whether shipment belongs to current user
+    private boolean isShipmentOwner(User user, shipment s) {
+
+        if (user.getRole() == UserRole.CUSTOMER) {
+            return s.getCustomer_id() == user.getId();
+        }
+
+        if (user.getRole() == UserRole.MERCHANT) {
+            return s.getUserId() == user.getId();
+        }
+
+        return false;
+    }
+
+    // Check shipment access
     private void checkShipmentPermission(User user, shipment s) {
 
         if (s == null) {
@@ -52,18 +63,16 @@ public class TrackingProxy implements TrackingService {
             );
         }
 
-        // Dispatch staff and Admin can view all shipments
         if (canViewAllShipments(user)) {
             return;
         }
 
-        // Merchant and Customer can only view their own shipments
         if (PermissionService.can(
                 user,
                 UserPermission.TRACK_OWN_SHIPMENT
         )) {
 
-            if (s.getUserId() == user.getId()) {
+            if (isShipmentOwner(user, s)) {
                 return;
             }
 
@@ -99,7 +108,9 @@ public class TrackingProxy implements TrackingService {
             );
         }
 
-        shipment s = trackingService.trackShipment(trackingNumber);
+        shipment s = trackingService.trackShipment(
+                trackingNumber.trim()
+        );
 
         checkShipmentPermission(user, s);
 
@@ -118,7 +129,6 @@ public class TrackingProxy implements TrackingService {
         return trackingService.getTrackingHistory(shipmentId);
     }
 
-    // Return only shipments that the current user is allowed to see
     @Override
     public List<shipment> getAccessibleShipments() {
 
@@ -127,12 +137,10 @@ public class TrackingProxy implements TrackingService {
         List<shipment> allShipments =
                 trackingService.getAccessibleShipments();
 
-        // Admin and Dispatch Staff can see all shipments
         if (canViewAllShipments(user)) {
             return allShipments;
         }
 
-        // Merchant and Customer can see their own shipments only
         if (!PermissionService.can(
                 user,
                 UserPermission.TRACK_OWN_SHIPMENT
@@ -145,7 +153,8 @@ public class TrackingProxy implements TrackingService {
         List<shipment> accessibleShipments = new ArrayList<>();
 
         for (shipment s : allShipments) {
-            if (s.getUserId() == user.getId()) {
+
+            if (isShipmentOwner(user, s)) {
                 accessibleShipments.add(s);
             }
         }

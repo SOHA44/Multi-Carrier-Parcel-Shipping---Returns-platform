@@ -5,7 +5,8 @@ import Users.Session;
 
 import Tracking.TrackingProxy;
 import Tracking.TrackingEvent;
-
+import Addresses.Address;
+import Addresses.AddressService;
 import Shipping.shipment;
 
 import javafx.geometry.Insets;
@@ -30,33 +31,65 @@ public class TrackingScreen {
     private final Label inTransitValue = new Label("—");
     private final Label deliveredValue = new Label("—");
 
-
+    private final AddressService addressService = new AddressService();
     private final VBox resultSection = new VBox(18);
 
-    // Tracking Proxy
     private final TrackingProxy trackingProxy = new TrackingProxy();
 
     private final DateTimeFormatter dateFormatter =
             DateTimeFormatter.ofPattern("dd MMM yyyy - hh:mm a");
+
+    // =========================
+    // Receiver Address
+    // =========================
+
+    private String getReceiverAddress(shipment s) {
+
+        try {
+            int customerId = s.getCustomer_id();
+
+            if (customerId > 0) {
+                Address customerAddress =
+                        addressService.getDefaultAddress(customerId);
+
+                if (customerAddress != null &&
+                        customerAddress.getFullAddress() != null &&
+                        !customerAddress.getFullAddress().isBlank()) {
+
+                    return customerAddress.getFullAddress();
+                }
+            }
+
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+        }
+
+        String savedAddress = s.getDeliveryAddress();
+
+        if (savedAddress == null || savedAddress.isBlank()) {
+            return "Address not available";
+        }
+
+        return savedAddress;
+    }
+
+    // =========================
+    // Show Screen
+    // =========================
 
     public void show(Stage stage) {
 
         BorderPane root = new BorderPane();
         root.setStyle("-fx-background-color: " + BACKGROUND + ";");
 
-        // =========================
-        // Main Content
-        // =========================
-
         VBox content = new VBox(25);
         content.setPadding(new Insets(20, 40, 35, 40));
 
-        // =========================
         // Header
-        // =========================
 
         Label title = new Label("Shipment Tracking");
         title.setFont(Font.font("Arial", 25));
+
         title.setStyle(
                 "-fx-font-weight: bold;" +
                         "-fx-text-fill: white;"
@@ -65,6 +98,7 @@ public class TrackingScreen {
         Label subtitle = new Label(
                 "Track your parcels and monitor delivery progress."
         );
+
         subtitle.setStyle(
                 "-fx-font-size: 13px;" +
                         "-fx-text-fill: #D6E2F4;"
@@ -130,15 +164,11 @@ public class TrackingScreen {
                 new Insets(22, 22, 0, 22)
         );
 
-        // =========================
         // Search Card
-        // =========================
 
         VBox searchCard = createSearchCard();
 
-        // =========================
         // Tracking Overview
-        // =========================
 
         Label overviewTitle = new Label("Tracking Overview");
         overviewTitle.setFont(Font.font("Arial", 19));
@@ -154,13 +184,12 @@ public class TrackingScreen {
                 createStatCard("In Transit", inTransitValue),
                 createStatCard("Delivered", deliveredValue)
         );
+
         loadOverviewStatistics();
 
         overview.setAlignment(Pos.CENTER_LEFT);
 
-        // =========================
         // Result Section
-        // =========================
 
         resultSection.setVisible(false);
         resultSection.setManaged(false);
@@ -172,9 +201,7 @@ public class TrackingScreen {
                 resultSection
         );
 
-        // =========================
         // Scroll Pane
-        // =========================
 
         ScrollPane scrollPane = new ScrollPane(content);
         scrollPane.setFitToWidth(true);
@@ -187,9 +214,7 @@ public class TrackingScreen {
         root.setTop(headerPane);
         root.setCenter(scrollPane);
 
-        // =========================
         // Stage
-        // =========================
 
         Scene scene = new Scene(root, 1100, 720);
 
@@ -296,7 +321,6 @@ public class TrackingScreen {
     // Statistics Card
     // =========================
 
-
     private VBox createStatCard(String title, Label valueLabel) {
 
         VBox card = new VBox(8);
@@ -311,6 +335,7 @@ public class TrackingScreen {
         );
 
         Label titleLabel = new Label(title);
+
         titleLabel.setStyle(
                 "-fx-font-size: 13px;" +
                         "-fx-text-fill: #64748b;"
@@ -329,7 +354,6 @@ public class TrackingScreen {
         return card;
     }
 
-
     // =========================
     // Real Shipment Tracking
     // =========================
@@ -340,23 +364,18 @@ public class TrackingScreen {
 
         try {
 
-            // Search through TrackingProxy
             shipment s = trackingProxy.trackShipment(trackingNumber);
 
             if (s == null) {
-
                 showError("Shipment not found.");
                 return;
             }
 
-            // Get tracking history through TrackingProxy
             List<TrackingEvent> events =
                     trackingProxy.getTrackingHistory(s.getId());
 
-            // Display real shipment information
             VBox shipmentCard = createShipmentCard(s);
 
-            // Display real tracking history
             VBox timelineCard = createTimelineCard(events);
 
             resultSection.getChildren().addAll(
@@ -426,7 +445,6 @@ public class TrackingScreen {
     private VBox createShipmentCard(shipment s) {
 
         VBox shipmentCard = new VBox(16);
-
         shipmentCard.setPadding(new Insets(25));
 
         shipmentCard.setStyle(
@@ -488,60 +506,17 @@ public class TrackingScreen {
 
         Separator separator = new Separator();
 
-        // Shipment Details
-
         GridPane details = new GridPane();
 
         details.setHgap(50);
         details.setVgap(20);
 
-        addDetail(
-                details,
-                "SENDER",
-                s.getSenderName(),
-                0,
-                0
-        );
-
-        addDetail(
-                details,
-                "RECIPIENT",
-                s.getRecieverName(),
-                1,
-                0
-        );
-
-        addDetail(
-                details,
-                "COURIER",
-                String.valueOf(s.getCourier()),
-                0,
-                1
-        );
-
-        addDetail(
-                details,
-                "DELIVERY DATE",
-                String.valueOf(s.getDeliveryDate()),
-                1,
-                1
-        );
-
-        addDetail(
-                details,
-                "DELIVERY ADDRESS",
-                s.getDeliveryAddress(),
-                0,
-                2
-        );
-
-        addDetail(
-                details,
-                "WEIGHT",
-                s.getWeight() + " KG",
-                1,
-                2
-        );
+        addDetail(details, "SENDER", s.getSenderName(), 0, 0);
+        addDetail(details, "RECIPIENT", s.getRecieverName(), 1, 0);
+        addDetail(details, "COURIER", String.valueOf(s.getCourier()), 0, 1);
+        addDetail(details, "DELIVERY DATE", String.valueOf(s.getDeliveryDate()), 1, 1);
+        addDetail(details, "RECEIVER ADDRESS", getReceiverAddress(s), 0, 2);
+        addDetail(details, "WEIGHT", s.getWeight() + " KG", 1, 2);
 
         shipmentCard.getChildren().addAll(
                 topRow,
@@ -553,13 +528,46 @@ public class TrackingScreen {
     }
 
     // =========================
+    // Find Event For Stage
+    // =========================
+
+    private TrackingEvent findEventForStage(
+            List<TrackingEvent> events,
+            String stage
+    ) {
+
+        if (events == null) {
+            return null;
+        }
+
+        TrackingEvent matchingEvent = null;
+
+        for (TrackingEvent event : events) {
+
+            if (event.getStatus() == null) {
+                continue;
+            }
+
+            String status = event.getStatus()
+                    .replace(" ", "_")
+                    .replace("-", "_")
+                    .toUpperCase();
+
+            if (status.equals(stage)) {
+                matchingEvent = event;
+            }
+        }
+
+        return matchingEvent;
+    }
+
+    // =========================
     // Tracking Timeline Card
     // =========================
 
     private VBox createTimelineCard(List<TrackingEvent> events) {
 
         VBox timelineCard = new VBox(20);
-
         timelineCard.setPadding(new Insets(25));
 
         timelineCard.setStyle(
@@ -586,30 +594,52 @@ public class TrackingScreen {
                         "-fx-font-size: 12px;"
         );
 
+        String[] stages = {
+                "SHIPMENT_CREATED",
+                "PICKED_UP",
+                "IN_TRANSIT",
+                "OUT_FOR_DELIVERY",
+                "DELIVERED"
+        };
+
+        String[] stageTitles = {
+                "Shipment Created",
+                "Picked Up",
+                "In Transit",
+                "Out For Delivery",
+                "Delivered"
+        };
+
         VBox eventContainer = new VBox(0);
 
-        if (events == null || events.isEmpty()) {
+        int lastCompletedIndex = -1;
 
-            Label emptyMessage = new Label(
-                    "No tracking events are available yet."
-            );
+        if (events != null) {
 
-            emptyMessage.setStyle(
-                    "-fx-text-fill: #94A3B8;" +
-                            "-fx-font-size: 13px;"
-            );
+            for (int i = 0; i < stages.length; i++) {
 
-            eventContainer.getChildren().add(emptyMessage);
+                if (findEventForStage(events, stages[i]) != null) {
+                    lastCompletedIndex = i;
+                }
+            }
+        }
 
-        } else {
+        for (int i = 0; i < stages.length; i++) {
 
-            for (int i = 0; i < events.size(); i++) {
+            TrackingEvent event = events == null
+                    ? null
+                    : findEventForStage(events, stages[i]);
 
-                TrackingEvent event = events.get(i);
+            boolean completed = event != null;
 
-                String eventTitle = formatStatus(event.getStatus());
+            String description;
+            String eventDate;
 
-                String description = event.getDescription();
+            if (completed) {
+
+                description = event.getDescription() == null
+                        ? "Stage completed successfully."
+                        : event.getDescription();
 
                 if (event.getLocation() != null &&
                         !event.getLocation().isBlank()) {
@@ -617,19 +647,27 @@ public class TrackingScreen {
                     description += " | Location: " + event.getLocation();
                 }
 
-                String eventDate = event.getEventTime() != null
+                eventDate = event.getEventTime() != null
                         ? event.getEventTime().format(dateFormatter)
                         : "Date unavailable";
 
-                addTimelineEvent(
-                        eventContainer,
-                        eventTitle,
-                        description,
-                        eventDate,
-                        true,
-                        i == events.size() - 1
-                );
+            } else {
+
+                description = "This stage has not been completed yet.";
+                eventDate = "Waiting for update";
             }
+
+            boolean lineCompleted = i < lastCompletedIndex;
+
+            addTimelineEvent(
+                    eventContainer,
+                    stageTitles[i],
+                    description,
+                    eventDate,
+                    completed,
+                    lineCompleted,
+                    i == stages.length - 1
+            );
         }
 
         timelineCard.getChildren().addAll(
@@ -665,7 +703,9 @@ public class TrackingScreen {
         );
 
         Label valueLabel = new Label(
-                value == null || value.isBlank() ? "Not available" : value
+                value == null || value.isBlank()
+                        ? "Not available"
+                        : value
         );
 
         valueLabel.setWrapText(true);
@@ -694,6 +734,7 @@ public class TrackingScreen {
             String description,
             String date,
             boolean completed,
+            boolean lineCompleted,
             boolean last
     ) {
 
@@ -737,7 +778,8 @@ public class TrackingScreen {
             line.setPrefWidth(2);
 
             line.setStyle(
-                    "-fx-background-color: #2563EB;"
+                    "-fx-background-color: " +
+                            (lineCompleted ? "#2563EB" : "#E2E8F0") + ";"
             );
 
             indicator.getChildren().add(line);
@@ -750,7 +792,8 @@ public class TrackingScreen {
         eventTitle.setStyle(
                 "-fx-font-size: 14px;" +
                         "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #172554;"
+                        "-fx-text-fill: " +
+                        (completed ? "#172554" : "#94A3B8") + ";"
         );
 
         Label eventDescription = new Label(description);
@@ -759,7 +802,8 @@ public class TrackingScreen {
 
         eventDescription.setStyle(
                 "-fx-font-size: 12px;" +
-                        "-fx-text-fill: #64748B;"
+                        "-fx-text-fill: " +
+                        (completed ? "#64748B" : "#A1A1AA") + ";"
         );
 
         Label eventDate = new Label(date);
@@ -849,9 +893,14 @@ public class TrackingScreen {
         return "●";
     }
 
+    // =========================
+    // Overview Statistics
+    // =========================
+
     private void loadOverviewStatistics() {
 
         try {
+
             List<shipment> shipments =
                     trackingProxy.getAccessibleShipments();
 
@@ -893,5 +942,4 @@ public class TrackingScreen {
             e.printStackTrace();
         }
     }
-
 }
