@@ -44,7 +44,75 @@ public class PickupDAO {
             ps.setInt(3, pickup.getId());
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException(e);  
+            throw new RuntimeException(e);
+        }
+    }
+
+    // Marks the pickup COMPLETED and tells the rest of the system, all in ONE transaction:
+    // shipment status -> "Picked Up", a PICKED_UP tracking event, and a notification for the merchant (and customer).
+    public void complete(Pickup pickup) {
+        String now = LocalDateTime.now().toString();
+        try (Connection conn = DatabaseConnection.getInstance().getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = conn.prepareStatement("UPDATE pickups SET status = ? WHERE id = ?")) {
+                    ps.setString(1, pickup.getStatus());
+                    ps.setInt(2, pickup.getId());
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement("UPDATE shipments SET status = 'Picked Up' WHERE id = ?")) {
+                    ps.setInt(1, pickup.getShipmentId());
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "INSERT INTO tracking_history (shipment_id, status, location, description, event_time) VALUES (?, ?, ?, ?, ?)")) {
+                    ps.setInt(1, pickup.getShipmentId());
+                    ps.setString(2, "PICKED_UP");
+                    ps.setString(3, pickup.getPickupAddress());
+                    ps.setString(4, "Parcel picked up from the sender.");
+                    ps.setString(5, now);
+                    ps.executeUpdate();
+                }
+                int merchantId = 0;
+                int customerId = 0;
+                String tracking = null;
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "SELECT user_id, customer_id, tracking_number FROM shipments WHERE id = ?")) {
+                    ps.setInt(1, pickup.getShipmentId());
+                    ResultSet rs = ps.executeQuery();
+                    if (rs.next()) {
+                        merchantId = rs.getInt("user_id");
+                        customerId = rs.getInt("customer_id");
+                        tracking = rs.getString("tracking_number");
+                    }
+                }
+                List<Integer> recipients = new ArrayList<>();
+                if (merchantId > 0) {
+                    recipients.add(merchantId);
+                }
+                if (customerId > 0 && customerId != merchantId) {
+                    recipients.add(customerId);
+                }
+                for (int userId : recipients) {
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "INSERT INTO notifications (user_id, tracking_number, title, message, type, created_at, is_read) "
+                                    + "VALUES (?, ?, ?, ?, ?, ?, 0)")) {
+                        ps.setInt(1, userId);
+                        ps.setString(2, tracking);
+                        ps.setString(3, "Shipment Picked Up");
+                        ps.setString(4, "Your shipment " + tracking + " was picked up by the courier.");
+                        ps.setString(5, "SHIPMENT_PICKED_UP");
+                        ps.setString(6, now);
+                        ps.executeUpdate();
+                    }
+                }
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
         }
     }
 

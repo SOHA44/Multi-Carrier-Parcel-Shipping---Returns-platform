@@ -204,7 +204,7 @@ public class PickupService {
             throw new PickupValidationException("Only confirmed pickups can be completed");
         }
         pickup.setStatus("COMPLETED");
-        pickupDAO.update(pickup);
+        pickupDAO.complete(pickup);
         logAction(pickupId, "COMPLETE");
     }
 }
