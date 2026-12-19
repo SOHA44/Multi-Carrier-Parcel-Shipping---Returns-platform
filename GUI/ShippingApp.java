@@ -482,11 +482,6 @@ public class ShippingApp extends javafx.application.Application {
                 throw new IllegalArgumentException("No customer was found with this email.");
             }
 
-            Address customerAddress = addressDAO.getDefaultAddressByUserId(customerId);
-            if (customerAddress == null) {
-                throw new IllegalArgumentException("This customer has no default delivery address.");
-            }
-
             shipment_director director = new shipment_director();
             director.setshipment(new shipment_builder_implementation());
             director.construct_shipment(

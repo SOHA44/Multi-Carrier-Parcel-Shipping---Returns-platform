@@ -23,7 +23,9 @@ import java.time.LocalDateTime;
 
 import java.util.ArrayList;
 import java.util.List;
-
+import Shipping.Builder_pattern.shipment_director;
+import Shipping.Couriers_Factory.Courier;
+import Shipping.Couriers_Factory.Courier_Factory;
 public class shipment_dao {
 
     // ADD SHIPMENT USING CURRENT LOGGED-IN USER
@@ -546,80 +548,112 @@ public class shipment_dao {
 
     // MAP RESULTSET TO SHIPMENT USING BUILDER PATTERN
 
+// MAP RESULTSET TO SHIPMENT USING BUILDER + DIRECTOR PATTERNS
+
     private shipment mapShipment(ResultSet rs) throws SQLException {
 
-        shipment_builder builder =
-                new shipment_builder_implementation();
+        // 1. Read shipment information from the database
 
-        builder.create_new_shipment();
+        int shipmentId = rs.getInt("id");
 
-        builder.biuld_sender_name(rs.getString("sender_name"));
+        int merchantId = rs.getInt("user_id");
 
-        builder.biuld_reciever_name(rs.getString("receiver_name"));
+        int customerId = rs.getInt("customer_id");
 
-        builder.biuld_delivery_address(rs.getString("delivery_address"));
+        String customerEmail = rs.getString("customer_email");
 
-        builder.biuld_weight(rs.getDouble("weight"));
+        String senderName = rs.getString("sender_name");
 
-        builder.build_distance(rs.getDouble("distance"));
+        String receiverName = rs.getString("receiver_name");
 
-        builder.biuld_description(rs.getString("description"));
+        String deliveryAddress = rs.getString("delivery_address");
 
-        builder.build_delivery_date(
-                LocalDate.parse(rs.getString("delivery_date"))
-        );
+        double weight = rs.getDouble("weight");
 
-        builder.build_status(rs.getString("status"));
+        double distance = rs.getDouble("distance");
 
-        shipment s = builder.getShipment();
+        String description = rs.getString("description");
 
-        // RESTORE DATABASE INFORMATION
+        LocalDate deliveryDate =
+                LocalDate.parse(rs.getString("delivery_date"));
 
-        s.setId(rs.getInt("id"));
-        s.setUserId(rs.getInt("user_id"));
+        String status = rs.getString("status");
 
-        s.setcustmoer_id(rs.getInt("customer_id"));
-        s.setcustomer_email(rs.getString("customer_email"));
+        int deliveryDays = rs.getInt("delivery_days");
 
-        s.setTrackingNumber(rs.getString("tracking_number"));
+        float cost = rs.getFloat("cost");
 
-        s.setDeliveryDays(rs.getInt("delivery_days"));
-
-        // RESTORE COURIER USING FACTORY PATTERN
+        // 2. Restore courier using Factory Pattern
 
         String courierName = rs.getString("courier_name");
+
+        Courier courier = null;
 
         if (courierName != null) {
 
             Courier_Factory factory = new Courier_Factory();
 
-            Courier courier = factory.create_courier(courierName);
-
-            s.setCourier(courier);
+            courier = factory.create_courier(courierName);
         }
 
-        s.setCost(rs.getFloat("cost"));
-
-        // RESTORE SHIPPING TYPE
+        // 3. Restore shipping type
 
         String shippingType = rs.getString("shipping_type");
 
-        if (shippingType != null) {
-            s.setShippingType(shippingType);
-        }
+        // 4. Restore decorator options
 
-        // RESTORE DECORATOR OPTIONS
+        boolean fragile = rs.getInt("fragile") == 1;
 
-        s.setFragile(rs.getInt("fragile") == 1);
+        boolean insurance = rs.getInt("insurance") == 1;
 
-        s.setInsurance(rs.getInt("insurance") == 1);
+        String serviceDescription =
+                rs.getString("service_description");
 
-        s.setServiceDescription(
-                rs.getString("service_description")
+        // 5. Create Director and Builder
+
+        shipment_director director = new shipment_director();
+
+        shipment_builder_implementation builder =
+                new shipment_builder_implementation();
+
+        director.setshipment(builder);
+
+        // 6. Director constructs the complete shipment
+
+        director.construct_shipment(
+                merchantId,
+                customerId,
+                customerEmail,
+                senderName,
+                receiverName,
+                deliveryAddress,
+                weight,
+                distance,
+                description,
+                deliveryDate,
+                deliveryDays,
+                status,
+                courier,
+                cost,
+                shippingType,
+                fragile,
+                insurance,
+                serviceDescription
         );
+
+        // 7. Get the completed shipment
+
+        shipment s = director.getshipment();
+
+        // 8. Restore database-generated information
+
+        s.setId(shipmentId);
+
+        s.setTrackingNumber(rs.getString("tracking_number"));
 
         return s;
     }
+
 
     // GET TRACKING HISTORY BY SHIPMENT ID
 
