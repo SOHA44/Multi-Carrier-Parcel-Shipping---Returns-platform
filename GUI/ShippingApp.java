@@ -221,7 +221,7 @@ public class ShippingApp extends javafx.application.Application {
         }
     }
 
-// ui methods
+    // ui methods
     private VBox buildForm() {
         Label title = UIHelper.createTitle("Create Shipment");
 
@@ -452,91 +452,155 @@ public class ShippingApp extends javafx.application.Application {
         errorLabel.setText("");
 
         try {
+            // Validate current user
             if (currentUser == null) {
-                throw new IllegalArgumentException("Please log in before creating a shipment.");
+                throw new IllegalArgumentException(
+                        "Please log in before creating a shipment."
+                );
             }
-            if (senderField.getText().isBlank() || receiverField.getText().isBlank()) {
-                throw new IllegalArgumentException("Please enter sender and receiver names.");
+
+            // 2. Validate sender and receiver
+            if (senderField.getText().isBlank() ||
+                    receiverField.getText().isBlank()) {
+                throw new IllegalArgumentException(
+                        "Please enter sender and receiver names."
+                );
             }
+
+            // 3. Validate customer email
             if (customerEmailField.getText().isBlank()) {
-                throw new IllegalArgumentException("Please enter the customer's email.");
+                throw new IllegalArgumentException(
+                        "Please enter the customer's email."
+                );
             }
 
+            // 4. Validate sender address
             Address selectedAddress = senderAddressBox.getValue();
+
             if (selectedAddress == null) {
-                throw new IllegalArgumentException("Please select a sender address.");
-            }
-            if (descField.getText().isBlank()) {
-                throw new IllegalArgumentException("Please enter the parcel description.");
+                throw new IllegalArgumentException(
+                        "Please select a sender address."
+                );
             }
 
+            // 5. Validate parcel description
+            if (descField.getText().isBlank()) {
+                throw new IllegalArgumentException(
+                        "Please enter the parcel description."
+                );
+            }
+
+            // 6. Get weight and distance
             double weight = parse(weightField);
             double distance = parse(distanceField);
+
             if (weight <= 0 || distance <= 0) {
-                throw new IllegalArgumentException("Weight and distance must be greater than zero.");
+                throw new IllegalArgumentException(
+                        "Weight and distance must be greater than zero."
+                );
             }
 
+            // 7. Get customer information
             String customerEmail = customerEmailField.getText().trim();
+
             int customerId = shipmentDao.getCustomerIdByEmail(customerEmail);
+
             if (customerId == -1) {
-                throw new IllegalArgumentException("No customer was found with this email.");
+                throw new IllegalArgumentException(
+                        "No customer was found with this email."
+                );
             }
 
+            //  Calculate shipping quote using Strategy + Decorator
+            Quote currentQuote = quote(weight, distance);
+
+            double cost = currentQuote.services().get_cost();
+
+            String serviceDescription =
+                    currentQuote.services().get_description();
+
+            LocalDate deliveryDate =
+                    LocalDate.now().plusDays(currentQuote.days());
+
+            // 9. Create Director and Concrete Builder
             shipment_director director = new shipment_director();
+
             director.setshipment(new shipment_builder_implementation());
+
+            // 10. Construct the complete shipment
             director.construct_shipment(
+                    currentUser.getId(),
+                    customerId,
+                    customerEmail,
                     senderField.getText().trim(),
                     receiverField.getText().trim(),
                     selectedAddress.getFullAddress(),
                     weight,
                     distance,
-                    descField.getText().trim()
+                    descField.getText().trim(),
+                    deliveryDate,
+                    currentQuote.days(),
+                    "Pending",
+                    currentQuote.courier(),
+                    (float) cost,
+                    typeBox.getValue(),
+                    fragileCheck.isSelected(),
+                    insuranceCheck.isSelected(),
+                    serviceDescription
             );
 
+            //  Get the completed shipment
             shipment newShipment = director.getshipment();
-            newShipment.setcustmoer_id(customerId);
-            newShipment.setcustomer_email(customerEmail);
 
-            Quote currentQuote = quote(weight, distance);
-            double cost = currentQuote.services().get_cost();
-            String serviceDescription = currentQuote.services().get_description();
-            LocalDate deliveryDate = LocalDate.now().plusDays(currentQuote.days());
-
-            // Store real model values using the shipment class setters.
-            newShipment.setCourier(currentQuote.courier());
-            newShipment.setCost((float) cost);
-            newShipment.setDeliveryDays(currentQuote.days());
-            newShipment.setDeliveryDate(deliveryDate);
-            newShipment.setStatus("Pending");
-            newShipment.setShippingType(typeBox.getValue());
-            newShipment.setFragile(fragileCheck.isSelected());
-            newShipment.setInsurance(insuranceCheck.isSelected());
-            newShipment.setServiceDescription(serviceDescription);
-
+            //  Prepare confirmation summary
             String summary = buildShipmentSummary(
-                    selectedAddress.getFullAddress(), weight, distance,
-                    currentQuote.courier().get_courier_name(), serviceDescription,
-                    currentQuote.days(), deliveryDate, cost
+                    selectedAddress.getFullAddress(),
+                    weight,
+                    distance,
+                    currentQuote.courier().get_courier_name(),
+                    serviceDescription,
+                    currentQuote.days(),
+                    deliveryDate,
+                    cost
             );
 
+            // 13. Show confirmation dialog
             Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+
             confirmation.setTitle("Confirm Shipment");
             confirmation.setHeaderText("Review shipment details");
             confirmation.setContentText(summary);
-            confirmation.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
 
+            confirmation.getButtonTypes().setAll(
+                    ButtonType.CANCEL,
+                    ButtonType.OK
+            );
+
+            // 14. Save only if the user confirms
             confirmation.showAndWait().ifPresent(button -> {
+
                 if (button == ButtonType.OK) {
                     saveShipment(newShipment, currentQuote);
                 }
+
             });
 
         } catch (NumberFormatException ex) {
-            errorLabel.setText("Please enter valid numeric values for weight and distance.");
+
+            errorLabel.setText(
+                    "Please enter valid numeric values for weight and distance."
+            );
+
         } catch (IllegalArgumentException ex) {
+
             errorLabel.setText(ex.getMessage());
+
         } catch (Exception ex) {
-            errorLabel.setText("Could not create shipment: " + safeMessage(ex));
+
+            errorLabel.setText(
+                    "Could not create shipment: " + safeMessage(ex)
+            );
+
             ex.printStackTrace();
         }
     }
