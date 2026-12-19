@@ -21,7 +21,6 @@ public class MerchantDashboard {
         title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
 
         Button createShipment = new Button("Create Shipment");
-        Button myShipments      = new Button("My Shipments");
         Button  addressBook    = new Button(" Address Book");
         Button trackShipment    = new Button("Track Shipment");
         Button notifications = new Button("Notifications");
@@ -30,12 +29,11 @@ public class MerchantDashboard {
         Button profile     = new Button("Profile");
         Button logout      = new Button("Logout");
 
-        for (Button b : new Button[]{createShipment, myShipments, notifications,addressBook, trackShipment, trackRequests, reports, profile, logout}) {
+        for (Button b : new Button[]{createShipment, notifications,addressBook, trackShipment, trackRequests, reports, profile, logout}) {
             b.setMaxWidth(250);
         }
 
         createShipment.setOnAction(e -> new ShippingApp().start(stage));
-        myShipments.setOnAction(e -> comingSoon("My Shipments"));
         addressBook.setOnAction(e -> {
             try {
                 AddressView.show(stage);
@@ -65,7 +63,7 @@ public class MerchantDashboard {
             }
         });
 
-        VBox root = new VBox(12, title, createShipment, myShipments, addressBook, trackShipment, trackRequests,notifications, reports, profile,logout);
+        VBox root = new VBox(12, title, createShipment, addressBook, trackShipment, trackRequests,notifications, reports, profile,logout);
         root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(30));
 
